@@ -1,0 +1,322 @@
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  Bell,
+  ChevronRight,
+  CircleHelp,
+  House,
+  Users,
+  Star,
+  Flag,
+  ChartNoAxesCombined,
+  Settings2,
+  BellRing,
+  Layers3,
+  Menu,
+  X,
+  ClipboardCheck,
+  ChevronDown,
+  ArrowUpRight,
+} from "lucide-react";
+import { useState } from "react";
+import type { ReactNode, ReactElement } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useSkills } from "./context";
+import { Avatar } from "./shared";
+import { canSeeTalent } from "./model";
+
+const mainNav = [
+  { to: "/", label: "Inicio", icon: House },
+  { to: "/personas", label: "Personas", icon: Users },
+  { to: "/mi-evaluacion", label: "Mi evaluación", icon: ClipboardCheck },
+  { to: "/top-talent", label: "Top Talent", icon: Star },
+  { to: "/bets", label: "Bets", icon: Flag },
+  { to: "/ciclo", label: "Ciclo", icon: ChartNoAxesCombined },
+] satisfies Array<{
+  to: "/" | "/personas" | "/mi-evaluacion" | "/top-talent" | "/bets" | "/ciclo";
+  label: string;
+  icon: typeof House;
+}>;
+
+export function AppShell({ children }: { children: ReactNode }): ReactElement {
+  const { people, viewer, viewerId, setViewerId, talentEnabled, notice, notify } = useSkills();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const talentAllowed = canSeeTalent(viewer, talentEnabled);
+  const visibleNavigation = mainNav.filter((item) => {
+    if (viewer.role === "colaborador") {
+      return item.to === "/mi-evaluacion";
+    }
+    return (item.to !== "/top-talent" && item.to !== "/bets") || talentAllowed;
+  });
+  const currentLabel = location.pathname.startsWith("/personas/")
+    ? "Ficha de persona"
+    : (mainNav.find((item) => item.to === location.pathname)?.label ??
+      (location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
+  function changeViewer(id: string): void {
+    setViewerId(id);
+    notify("");
+    const selected = people.find((person) => person.id === id);
+    void navigate({ to: selected?.role === "colaborador" ? "/mi-evaluacion" : "/" });
+  }
+  return (
+    <div className="app-layout">
+      {mobileOpen && (
+        <div
+          className="mobile-backdrop"
+          onClick={() => {
+            setMobileOpen(false);
+          }}
+          role="presentation"
+        />
+      )}
+      <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
+        <Link to="/" className="brand">
+          <span className="brand-mark">
+            <Layers3 size={25} strokeWidth={1.7} />
+          </span>
+          <span>
+            Pirámide
+            <br />
+            <strong>de Skills</strong>
+          </span>
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="mobile-close"
+          aria-label="Cerrar menú"
+          onClick={() => {
+            setMobileOpen(false);
+          }}
+        >
+          <X />
+        </Button>
+        <div className="sidebar-cycle">
+          <span className="cycle-dot" />
+          <span>Ciclo Q4 2026</span>
+          <span className="cycle-open">En curso</span>
+        </div>
+        <p className="nav-caption">EVALUACIÓN</p>
+        <nav aria-label="Navegación principal">
+          {visibleNavigation.map((item) => (
+            <Button
+              key={item.to}
+              variant="nav"
+              className={
+                location.pathname === item.to ||
+                (item.to === "/personas" && location.pathname.startsWith("/personas/"))
+                  ? "nav-active"
+                  : ""
+              }
+              asChild
+            >
+              <Link
+                to={item.to}
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+              >
+                <item.icon size={18} />
+                <span>
+                  {item.to === "/personas" && viewer.role === "lider" ? "Mi equipo" : item.label}
+                </span>
+                {item.to === "/personas" && (
+                  <span className="nav-count">
+                    {viewer.role === "superadmin"
+                      ? people.filter((person) => person.active).length
+                      : ""}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          ))}
+        </nav>
+        {viewer.role === "superadmin" && (
+          <>
+            <p className="nav-caption admin-caption">ADMINISTRACIÓN</p>
+            <nav aria-label="Administración">
+              <Button
+                variant="nav"
+                className={location.pathname === "/usuarios" ? "nav-active" : ""}
+                asChild
+              >
+                <Link to="/usuarios">
+                  <Settings2 size={18} />
+                  Usuarios
+                </Link>
+              </Button>
+              <Button
+                variant="nav"
+                className={location.pathname === "/recordatorios" ? "nav-active" : ""}
+                asChild
+              >
+                <Link to="/recordatorios">
+                  <BellRing size={18} />
+                  Recordatorios
+                </Link>
+              </Button>
+            </nav>
+          </>
+        )}
+        <div className="sidebar-bottom">
+          <div className="sidebar-cycle-info">
+            <span className="tiny-pyramid">
+              <Layers3 size={19} />
+            </span>
+            <div>
+              <strong>El crecimiento es compartido.</strong>
+              <span>Una conversación a la vez.</span>
+            </div>
+          </div>
+          <div className="sidebar-profile">
+            <Avatar person={viewer} />
+            <div>
+              <strong>{viewer.name}</strong>
+              <span>
+                {viewer.role === "superadmin"
+                  ? "Superadmin"
+                  : viewer.role === "lider"
+                    ? "Líder"
+                    : "Colaborador"}
+              </span>
+            </div>
+            <ChevronDown size={15} />
+          </div>
+        </div>
+      </aside>
+      <div className="main-layout">
+        <header className="topbar">
+          <div className="breadcrumbs">
+            <Button
+              className="mobile-menu"
+              variant="ghost"
+              size="icon"
+              aria-label="Abrir menú"
+              onClick={() => {
+                setMobileOpen(true);
+              }}
+            >
+              <Menu />
+            </Button>
+            <span>Evaluación de desempeño</span>
+            <ChevronRight size={14} />
+            <strong>
+              {currentLabel === "Personas" && viewer.role === "lider" ? "Mi equipo" : currentLabel}
+            </strong>
+          </div>
+          <div className="topbar-right">
+            <span className="prototype-label">Prototipo</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Ver avisos del ciclo"
+              title="Avisos del ciclo"
+              onClick={() => {
+                notify("Ciclo Q4 2026 en curso. Los recordatorios por Slack están simulados.");
+              }}
+            >
+              <Bell size={18} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Información del ciclo"
+              title="Información del ciclo"
+              onClick={() => {
+                setHelpOpen(!helpOpen);
+              }}
+            >
+              <CircleHelp size={18} />
+            </Button>
+            <span className="topbar-avatar">
+              {viewer.name
+                .split(" ")
+                .map((part) => part.slice(0, 1))
+                .join("")}
+            </span>
+          </div>
+        </header>
+        <div className="view-as">
+          <span>
+            <span className="simulation-dot" />
+            {viewerId === "1"
+              ? "Vista de superadmin"
+              : `Vista de ${viewer.role === "lider" ? "líder" : viewer.role === "colaborador" ? "colaborador" : "superadmin"}`}
+          </span>
+          <div>
+            <label id="view-as-label">Ver como…</label>
+            <Select value={viewerId} onValueChange={changeViewer}>
+              <SelectTrigger className="view-select" aria-labelledby="view-as-label">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {people
+                  .filter((person) => person.active)
+                  .map((person) => (
+                    <SelectItem key={person.id} value={person.id}>
+                      {person.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            {viewerId !== "1" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  changeViewer("1");
+                }}
+              >
+                Volver a Ana <ArrowUpRight />
+              </Button>
+            )}
+          </div>
+        </div>
+        {notice !== "" && (
+          <div className="notice" role="status">
+            <span>{notice}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Cerrar aviso"
+              onClick={() => {
+                notify("");
+              }}
+            >
+              <X />
+            </Button>
+          </div>
+        )}
+        {helpOpen && (
+          <div className="notice">
+            <span>Q4 2026 · Ciclo de evaluación de desempeño · People & Culture</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Cerrar información"
+              onClick={() => {
+                setHelpOpen(false);
+              }}
+            >
+              <X />
+            </Button>
+          </div>
+        )}
+        <main className="page-content">{children}</main>
+        <footer className="app-footer">
+          <span>Pirámide de Skills</span>
+          <span>Q4 2026 · People & Culture</span>
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -10,33 +10,150 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BetsRouteImport } from './routes/bets'
+import { Route as CicloRouteImport } from './routes/ciclo'
+import { Route as MiEvaluacionRouteImport } from './routes/mi-evaluacion'
+import { Route as PersonasRouteImport } from './routes/personas'
+import { Route as RecordatoriosRouteImport } from './routes/recordatorios'
+import { Route as TopTalentRouteImport } from './routes/top-talent'
+import { Route as UsuariosRouteImport } from './routes/usuarios'
+import { Route as PersonasIndexRouteImport } from './routes/personas.index'
+import { Route as PersonasIdRouteImport } from './routes/personas.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BetsRoute = BetsRouteImport.update({
+  id: '/bets',
+  path: '/bets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CicloRoute = CicloRouteImport.update({
+  id: '/ciclo',
+  path: '/ciclo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MiEvaluacionRoute = MiEvaluacionRouteImport.update({
+  id: '/mi-evaluacion',
+  path: '/mi-evaluacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PersonasRoute = PersonasRouteImport.update({
+  id: '/personas',
+  path: '/personas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecordatoriosRoute = RecordatoriosRouteImport.update({
+  id: '/recordatorios',
+  path: '/recordatorios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TopTalentRoute = TopTalentRouteImport.update({
+  id: '/top-talent',
+  path: '/top-talent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsuariosRoute = UsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PersonasIndexRoute = PersonasIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PersonasRoute,
+} as any)
+const PersonasIdRoute = PersonasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => PersonasRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bets': typeof BetsRoute
+  '/ciclo': typeof CicloRoute
+  '/mi-evaluacion': typeof MiEvaluacionRoute
+  '/personas': typeof PersonasRouteWithChildren
+  '/recordatorios': typeof RecordatoriosRoute
+  '/top-talent': typeof TopTalentRoute
+  '/usuarios': typeof UsuariosRoute
+  '/personas/$id': typeof PersonasIdRoute
+  '/personas/': typeof PersonasIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bets': typeof BetsRoute
+  '/ciclo': typeof CicloRoute
+  '/mi-evaluacion': typeof MiEvaluacionRoute
+  '/recordatorios': typeof RecordatoriosRoute
+  '/top-talent': typeof TopTalentRoute
+  '/usuarios': typeof UsuariosRoute
+  '/personas/$id': typeof PersonasIdRoute
+  '/personas': typeof PersonasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bets': typeof BetsRoute
+  '/ciclo': typeof CicloRoute
+  '/mi-evaluacion': typeof MiEvaluacionRoute
+  '/personas': typeof PersonasRouteWithChildren
+  '/recordatorios': typeof RecordatoriosRoute
+  '/top-talent': typeof TopTalentRoute
+  '/usuarios': typeof UsuariosRoute
+  '/personas/$id': typeof PersonasIdRoute
+  '/personas/': typeof PersonasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/bets'
+    | '/ciclo'
+    | '/mi-evaluacion'
+    | '/personas'
+    | '/recordatorios'
+    | '/top-talent'
+    | '/usuarios'
+    | '/personas/$id'
+    | '/personas/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/bets'
+    | '/ciclo'
+    | '/mi-evaluacion'
+    | '/recordatorios'
+    | '/top-talent'
+    | '/usuarios'
+    | '/personas/$id'
+    | '/personas'
+  id:
+    | '__root__'
+    | '/'
+    | '/bets'
+    | '/ciclo'
+    | '/mi-evaluacion'
+    | '/personas'
+    | '/recordatorios'
+    | '/top-talent'
+    | '/usuarios'
+    | '/personas/$id'
+    | '/personas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BetsRoute: typeof BetsRoute
+  CicloRoute: typeof CicloRoute
+  MiEvaluacionRoute: typeof MiEvaluacionRoute
+  PersonasRoute: typeof PersonasRouteWithChildren
+  RecordatoriosRoute: typeof RecordatoriosRoute
+  TopTalentRoute: typeof TopTalentRoute
+  UsuariosRoute: typeof UsuariosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +165,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bets': {
+      id: '/bets'
+      path: '/bets'
+      fullPath: '/bets'
+      preLoaderRoute: typeof BetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ciclo': {
+      id: '/ciclo'
+      path: '/ciclo'
+      fullPath: '/ciclo'
+      preLoaderRoute: typeof CicloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mi-evaluacion': {
+      id: '/mi-evaluacion'
+      path: '/mi-evaluacion'
+      fullPath: '/mi-evaluacion'
+      preLoaderRoute: typeof MiEvaluacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/personas': {
+      id: '/personas'
+      path: '/personas'
+      fullPath: '/personas'
+      preLoaderRoute: typeof PersonasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recordatorios': {
+      id: '/recordatorios'
+      path: '/recordatorios'
+      fullPath: '/recordatorios'
+      preLoaderRoute: typeof RecordatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/top-talent': {
+      id: '/top-talent'
+      path: '/top-talent'
+      fullPath: '/top-talent'
+      preLoaderRoute: typeof TopTalentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/usuarios': {
+      id: '/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof UsuariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/personas/': {
+      id: '/personas/'
+      path: '/'
+      fullPath: '/personas/'
+      preLoaderRoute: typeof PersonasIndexRouteImport
+      parentRoute: typeof PersonasRoute
+    }
+    '/personas/$id': {
+      id: '/personas/$id'
+      path: '/$id'
+      fullPath: '/personas/$id'
+      preLoaderRoute: typeof PersonasIdRouteImport
+      parentRoute: typeof PersonasRoute
+    }
   }
 }
 
+interface PersonasRouteChildren {
+  PersonasIdRoute: typeof PersonasIdRoute
+  PersonasIndexRoute: typeof PersonasIndexRoute
+}
+
+const PersonasRouteChildren: PersonasRouteChildren = {
+  PersonasIdRoute: PersonasIdRoute,
+  PersonasIndexRoute: PersonasIndexRoute,
+}
+
+const PersonasRouteWithChildren = PersonasRoute._addFileChildren(
+  PersonasRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BetsRoute: BetsRoute,
+  CicloRoute: CicloRoute,
+  MiEvaluacionRoute: MiEvaluacionRoute,
+  PersonasRoute: PersonasRouteWithChildren,
+  RecordatoriosRoute: RecordatoriosRoute,
+  TopTalentRoute: TopTalentRoute,
+  UsuariosRoute: UsuariosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

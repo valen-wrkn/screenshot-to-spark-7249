@@ -29,6 +29,12 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Prototype architecture
+
+- Keep the fictional CSV seed, evaluation rules and React session state in `src/features/skills`; one root provider preserves edits across route navigation without adding persistence to the Prompt 1 prototype.
+- Use distinct TanStack leaf routes for each screen with page-specific metadata; shared navigation lives around the root Outlet so all screens retain the same shell.
+- Treat the role selector as superadmin-owned simulation, not authentication; filter all rendered scope and feedback with the tested domain rules and never represent client-only filtering as database security.
+
 ## Linting
 
 The `lint` script runs ESLint, then Oxlint with the strict rule set in
