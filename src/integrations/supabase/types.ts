@@ -14,16 +14,323 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      autoevaluaciones: {
+        Row: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          created_at: string
+          evidencia: string
+          fecha_envio: string | null
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          created_at?: string
+          evidencia?: string
+          fecha_envio?: string | null
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Update: {
+          calificacion?: Database["public"]["Enums"]["skill_rating"]
+          created_at?: string
+          evidencia?: string
+          fecha_envio?: string | null
+          persona_id?: string
+          skill?: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autoevaluaciones_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autoevaluaciones_skill_fkey"
+            columns: ["skill"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["clave"]
+          },
+        ]
+      }
+      conversaciones: {
+        Row: {
+          acuerdos: string
+          compartida: boolean
+          created_at: string
+          fecha: string
+          notas: string
+          persona_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acuerdos?: string
+          compartida?: boolean
+          created_at?: string
+          fecha: string
+          notas: string
+          persona_id: string
+          updated_at?: string
+        }
+        Update: {
+          acuerdos?: string
+          compartida?: boolean
+          created_at?: string
+          fecha?: string
+          notas?: string
+          persona_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversaciones_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: true
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estado_talento: {
+        Row: {
+          bet_inicio: string | null
+          created_at: string
+          persona_id: string
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bet_inicio?: string | null
+          created_at?: string
+          persona_id: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          bet_inicio?: string | null
+          created_at?: string
+          persona_id?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estado_talento_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: true
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evaluaciones: {
+        Row: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          created_at: string
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          created_at?: string
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Update: {
+          calificacion?: Database["public"]["Enums"]["skill_rating"]
+          created_at?: string
+          persona_id?: string
+          skill?: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluaciones_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evaluaciones_skill_fkey"
+            columns: ["skill"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["clave"]
+          },
+        ]
+      }
+      personas: {
+        Row: {
+          activa: boolean
+          area: string
+          created_at: string
+          email: string
+          id: string
+          lider: string | null
+          nivel: number
+          nombre: string
+          rol: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          area: string
+          created_at?: string
+          email: string
+          id: string
+          lider?: string | null
+          nivel: number
+          nombre: string
+          rol: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          activa?: boolean
+          area?: string
+          created_at?: string
+          email?: string
+          id?: string
+          lider?: string | null
+          nivel?: number
+          nombre?: string
+          rol?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personas_lider_fkey"
+            columns: ["lider"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      skills: {
+        Row: {
+          be: string
+          clave: Database["public"]["Enums"]["skill_key"]
+          created_at: string
+          ee: string
+          me: string
+          nivel: number
+          nombre: string
+          senal: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          be: string
+          clave: Database["public"]["Enums"]["skill_key"]
+          created_at?: string
+          ee: string
+          me: string
+          nivel: number
+          nombre: string
+          senal: string
+          updated_at?: string
+        }
+        Update: {
+          be?: string
+          clave?: Database["public"]["Enums"]["skill_key"]
+          created_at?: string
+          ee?: string
+          me?: string
+          nivel?: number
+          nombre?: string
+          senal?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          persona_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          user_id: string | null
+          ve_talento: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          persona_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id?: string | null
+          ve_talento?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          persona_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id?: string | null
+          ve_talento?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: true
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      actual_persona: { Args: Record<PropertyKey, never>; Returns: string }
+      can_manage: { Args: { target: string }; Returns: boolean }
+      effective_persona: { Args: Record<PropertyKey, never>; Returns: string }
+      feedback_shared: { Args: { target: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      in_team: { Args: { target: string }; Returns: boolean }
+      set_talent_permission: {
+        Args: { enabled: boolean; target: string }
+        Returns: undefined
+      }
+      submit_self_evaluation: { Args: { target: string }; Returns: undefined }
+      talent_allowed: { Args: { target: string }; Returns: boolean }
+      viewer_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "superadmin" | "lider" | "colaborador"
+      skill_key: "e2e" | "la" | "bfa" | "clr" | "d2d" | "c2c" | "cti"
+      skill_rating: "BE" | "ME" | "EE"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +457,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["superadmin", "lider", "colaborador"],
+      skill_key: ["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"],
+      skill_rating: ["BE", "ME", "EE"],
+    },
   },
 } as const
