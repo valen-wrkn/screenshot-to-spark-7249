@@ -5,6 +5,7 @@ import { Layers3, Mail, ArrowRight, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { hasFailedAuthLink } from "./auth-events";
 
 export function AuthPage(): ReactElement {
   const [email, setEmail] = useState("");
@@ -14,10 +15,27 @@ export function AuthPage(): ReactElement {
   const navigate = useNavigate();
   useEffect(() => {
     let active = true;
+    const failedLink = hasFailedAuthLink(window.location.hash, window.location.search);
     const check = async (): Promise<void> => {
-      const result = await supabase.auth.getUser();
-      if (active && result.data.user !== null) {
-        await navigate({ to: "/" });
+      try {
+        const result = await supabase.auth.getUser();
+        if (!active) {
+          return;
+        }
+        if (result.data.user !== null) {
+          await navigate({ to: "/" });
+          return;
+        }
+        if (failedLink) {
+          setError(
+            "Este link ya fue usado o venció. Pedí uno nuevo y abrí solamente el último email recibido.",
+          );
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      } catch {
+        if (active) {
+          setError("No pudimos verificar tu sesión. Volvé a intentar.");
+        }
       }
     };
     void check();
@@ -66,6 +84,16 @@ export function AuthPage(): ReactElement {
             </p>
             <Button
               variant="outline"
+              disabled={busy}
+              onClick={() => {
+                void send();
+              }}
+            >
+              <Mail />
+              {busy ? "Enviando…" : "Enviar un nuevo link"}
+            </Button>
+            <Button
+              variant="ghost"
               onClick={() => {
                 setSent(false);
               }}

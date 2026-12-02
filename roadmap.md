@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Confirm Ana's person and login emails match the requested address; verify existing successful email/login logs and acceptance of a new link request; test expired-link recovery and deferred identity transitions.
 - [x] Implement the nine Prompt 1 screens using the uploaded fictional CSV data.
 - [x] Implement role simulation, team scope, visibility and evaluation workflow rules.
 - [x] Verify permission rules, central workflow and mobile layout; run lint and tests.
@@ -8,4 +9,4 @@
 - [x] Link the supplied real email to Ana Duarte for superadmin magic-link access.
 - [x] Verify signed-out desktop/mobile routes, email-provider settings, data counts and 24 automated tests; report table policies and test-user access.
 - [ ] Verify authenticated reads, writes and simulation end-to-end (blocked: external backend does not support agent session minting; requires the user's real login).
-- [ ] Confirm magic-link redirect allow-list and email delivery (blocked: user must add the exact preview /auth URL in external Auth settings and request a link).
+- [ ] Verify the latest magic link reaches the user's inbox and opens the authenticated app after the callback correction (blocked: requires the user to open the newest email; agent cannot mint an external-backend session).

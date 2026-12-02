@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from "@/features/skills/auth";
+import { deferAuthTransition } from "@/features/skills/auth-events";
 
 function NotFoundComponent() {
   return (
@@ -129,19 +130,18 @@ function RootComponent() {
   const router = useRouter();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") {
-        return;
-      }
-      if (event === "SIGNED_OUT") {
-        queryClient.clear();
-      }
-      void router.invalidate();
-      if (event === "SIGNED_IN" && router.state.location.pathname === "/auth") {
-        void router.navigate({ to: "/" });
-      }
-      if (event !== "SIGNED_OUT") {
-        void queryClient.invalidateQueries();
-      }
+      deferAuthTransition(event, () => {
+        if (event === "SIGNED_OUT") {
+          queryClient.clear();
+        }
+        void router.invalidate();
+        if (event === "SIGNED_IN" && router.state.location.pathname === "/auth") {
+          void router.navigate({ to: "/" });
+        }
+        if (event !== "SIGNED_OUT") {
+          void queryClient.invalidateQueries();
+        }
+      });
     });
     return () => {
       data.subscription.unsubscribe();

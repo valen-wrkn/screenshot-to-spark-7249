@@ -38,6 +38,7 @@ use the editor.
 - Restrict simulation to authenticated superadmins and forward its effective-person header only after server authorization; database policies scope every simulated read/write and exclude both the effective and actual person's talent.
 - Store security-definer RLS helpers in the unexposed `skills_private` schema with public invoker wrappers; this avoids recursive RLS without exposing privileged functions as public API endpoints.
 - Preserve existing request middleware and attach browser bearer tokens in function middleware; register one root auth subscriber for identity events and clear private query data on sign-out to prevent cross-account cache leaks.
+- Defer router and query work from Auth identity callbacks until the next task; this lets magic-link initialization finish before route guards and bearer attachment read the session.
 
 ## Linting
 
