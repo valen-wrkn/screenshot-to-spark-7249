@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/personas")({
+export const Route = createFileRoute("/_authenticated/personas")({
   head: () => ({
     meta: [
       { title: "Personas · Pirámide de Skills" },

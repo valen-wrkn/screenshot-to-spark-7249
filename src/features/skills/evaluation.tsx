@@ -78,7 +78,7 @@ export function RatingChooser({
 }
 
 function LeaderEvaluation({ person }: { person: Person }): ReactElement {
-  const { skills, updatePerson, notify } = useSkills();
+  const { skills, updatePerson, savePerson, saving } = useSkills();
   const applicable = skillsFor(person, skills);
   return (
     <>
@@ -112,8 +112,13 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
       <div className="form-actions">
         <span>La devolución todavía no es visible para la persona hasta que la compartas.</span>
         <Button
+          disabled={saving}
           onClick={() => {
-            notify(`Evaluación de ${person.name} guardada.`);
+            void savePerson(
+              person.id,
+              { kind: "leader", ratings: person.leaderRatings },
+              `Evaluación de ${person.name} guardada.`,
+            );
           }}
         >
           <Save />
@@ -202,27 +207,39 @@ export function Comparison({ person }: { person: Person }): ReactElement {
 }
 
 function ConversationForm({ person }: { person: Person }): ReactElement {
-  const { updatePerson, notify } = useSkills();
+  const { savePerson, saving } = useSkills();
   const [draft, setDraft] = useState(person.conversation);
   const [dirty, setDirty] = useState(false);
   const [confirmShare, setConfirmShare] = useState(false);
   const canShare = canShareFeedback(draft, dirty);
-  function save(): void {
+  async function save(): Promise<void> {
     const saved = { ...draft, saved: true };
+    const success = await savePerson(
+      person.id,
+      { kind: "conversation", date: draft.date, notes: draft.notes, agreements: draft.agreements },
+      `Conversación 1:1 de ${person.name} guardada.`,
+    );
+    if (!success) {
+      return;
+    }
     setDraft(saved);
-    updatePerson(person.id, { conversation: saved });
     setDirty(false);
-    notify(`Conversación 1:1 de ${person.name} guardada.`);
   }
-  function share(): void {
+  async function share(): Promise<void> {
     if (!canShare) {
+      return;
+    }
+    const success = await savePerson(
+      person.id,
+      { kind: "share" },
+      `Devolución compartida con ${person.name}.`,
+    );
+    if (!success) {
       return;
     }
     const shared = { ...draft, shared: true };
     setDraft(shared);
-    updatePerson(person.id, { conversation: shared });
     setConfirmShare(false);
-    notify(`Devolución compartida con ${person.name}.`);
   }
   return (
     <>
@@ -242,7 +259,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
         className="conversation-form"
         onSubmit={(event) => {
           event.preventDefault();
-          save();
+          void save();
         }}
       >
         <div>
@@ -297,13 +314,13 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
                 ? "Registro guardado"
                 : "Todavía no hay un registro guardado"}
           </span>
-          <Button variant="outline" type="submit">
+          <Button variant="outline" type="submit" disabled={saving}>
             <Save />
             Guardar registro
           </Button>
           <Button
             type="button"
-            disabled={!canShare}
+            disabled={!canShare || saving}
             onClick={() => {
               setConfirmShare(true);
             }}
@@ -331,7 +348,14 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
             >
               Cancelar
             </Button>
-            <Button onClick={share}>Compartir devolución</Button>
+            <Button
+              disabled={saving}
+              onClick={() => {
+                void share();
+              }}
+            >
+              Compartir devolución
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -352,7 +376,7 @@ export function PersonPage({ id }: { id: string }): ReactElement {
 }
 
 function PersonDetail({ person }: { person: Person }): ReactElement {
-  const { viewer, skills, updatePerson, talentEnabled, notify } = useSkills();
+  const { viewer, skills, savePerson, saving, talentEnabled } = useSkills();
   const [tab, setTab] = useState("leader");
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const reading = candidate(person, skills);
@@ -382,12 +406,16 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
             <Button
               variant="outline"
               size="sm"
+              disabled={saving}
               onClick={() => {
                 if (person.active) {
                   setConfirmDeactivate(true);
                 } else {
-                  updatePerson(person.id, { active: true });
-                  notify(`${person.name} restaurada.`);
+                  void savePerson(
+                    person.id,
+                    { kind: "active", active: true },
+                    `${person.name} restaurada.`,
+                  );
                 }
               }}
             >
@@ -462,10 +490,18 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
             </Button>
             <Button
               variant="destructive"
+              disabled={saving}
               onClick={() => {
-                updatePerson(person.id, { active: false });
-                setConfirmDeactivate(false);
-                notify(`${person.name} dada de baja.`);
+                void savePerson(
+                  person.id,
+                  { kind: "active", active: false },
+                  `${person.name} dada de baja.`,
+                ).then((success) => {
+                  if (success) {
+                    setConfirmDeactivate(false);
+                  }
+                  return success;
+                });
               }}
             >
               Confirmar baja
@@ -521,7 +557,7 @@ export function MyEvaluation(): ReactElement {
 }
 
 function SelfEvaluation({ person }: { person: Person }): ReactElement {
-  const { skills, updatePerson, notify } = useSkills();
+  const { skills, updatePerson, savePerson, saving } = useSkills();
   const submitted = person.submitted !== "";
   const applicable = skillsFor(person, skills);
   const ready = ratingsComplete(person, skills, person.selfRatings);
@@ -588,19 +624,37 @@ function SelfEvaluation({ person }: { person: Person }): ReactElement {
         </span>
         <Button
           variant="outline"
+          disabled={saving}
           onClick={() => {
-            notify("Borrador guardado para esta sesión de prueba.");
+            void savePerson(
+              person.id,
+              {
+                kind: "self",
+                ratings: person.selfRatings,
+                evidence: person.evidence,
+                submit: false,
+              },
+              "Borrador guardado.",
+            );
           }}
         >
           <Save />
           Guardar borrador
         </Button>
         <Button
-          disabled={!ready}
+          disabled={!ready || saving}
           onClick={() => {
             if (ready) {
-              updatePerson(person.id, { submitted: new Date().toISOString().slice(0, 10) });
-              notify("Autoevaluación enviada. Tu líder ya puede verla.");
+              void savePerson(
+                person.id,
+                {
+                  kind: "self",
+                  ratings: person.selfRatings,
+                  evidence: person.evidence,
+                  submit: true,
+                },
+                "Autoevaluación enviada. Tu líder ya puede verla.",
+              );
             }
           }}
         >

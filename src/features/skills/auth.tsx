@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import type { ReactElement } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Layers3, Mail, ArrowRight, LogOut } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export function AuthPage(): ReactElement {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+  useEffect(() => {
+    let active = true;
+    const check = async (): Promise<void> => {
+      const result = await supabase.auth.getUser();
+      if (active && result.data.user !== null) {
+        await navigate({ to: "/" });
+      }
+    };
+    void check();
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+  async function send(): Promise<void> {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth` },
+      });
+      if (result.error === null) {
+        setSent(true);
+      } else {
+        setError(
+          "No pudimos enviar el link. Revisá tu email o consultá a quien administra el ciclo.",
+        );
+      }
+    } catch {
+      setError("No pudimos conectar. Volvé a intentar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm">
+        <Layers3 size={42} className="text-primary mb-6" />
+        <p className="text-muted-foreground mb-3">Ciclo Q4 2026</p>
+        <h1 className="text-3xl font-semibold text-primary mb-3">Pirámide de Skills</h1>
+        <p className="text-muted-foreground mb-8">
+          {sent
+            ? "Revisá tu email para continuar."
+            : "Ingresá a tu evaluación y a las conversaciones de tu equipo."}
+        </p>
+        {sent ? (
+          <div role="status" className="space-y-5">
+            <Mail className="text-primary" />
+            <p>
+              Si tu cuenta está habilitada, vas a recibir un link en{" "}
+              <strong className="break-all">{email}</strong>.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSent(false);
+              }}
+            >
+              Usar otro email
+            </Button>
+          </div>
+        ) : (
+          <form
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+          >
+            <div>
+              <label htmlFor="login-email" className="form-label">
+                Email
+              </label>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={busy}>
+              <Mail />
+              {busy ? "Enviando…" : "Recibir link de ingreso"}
+              <ArrowRight />
+            </Button>
+            <Button variant="outline" className="w-full" disabled>
+              Ingresar con Google · Próximamente
+            </Button>
+          </form>
+        )}
+        {error !== "" && (
+          <p role="alert" className="text-destructive mt-5">
+            {error}
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}
+
+export function SignOutButton(): ReactElement {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function signOut(): Promise<void> {
+    setBusy(true);
+    const result = await supabase.auth.signOut();
+    if (result.error !== null) {
+      setError("No se pudo cerrar la sesión.");
+    }
+    setBusy(false);
+  }
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Cerrar sesión"
+        aria-label="Cerrar sesión"
+        disabled={busy}
+        onClick={() => {
+          void signOut();
+        }}
+      >
+        <LogOut size={17} />
+      </Button>
+      {error !== "" && <span role="alert">{error}</span>}
+    </>
+  );
+}

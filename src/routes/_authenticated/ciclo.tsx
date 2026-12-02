@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CyclePage } from "@/features/skills/admin";
 
-export const Route = createFileRoute("/ciclo")({
+export const Route = createFileRoute("/_authenticated/ciclo")({
   head: () => ({
     meta: [
       { title: "Ciclo · Pirámide de Skills" },

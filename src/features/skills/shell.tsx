@@ -30,6 +30,7 @@ import {
 import { useSkills } from "./context";
 import { Avatar } from "./shared";
 import { canSeeTalent } from "./model";
+import { SignOutButton } from "./auth";
 
 const mainNav = [
   { to: "/", label: "Inicio", icon: House },
@@ -45,7 +46,18 @@ const mainNav = [
 }>;
 
 export function AppShell({ children }: { children: ReactNode }): ReactElement {
-  const { people, viewer, viewerId, setViewerId, talentEnabled, notice, notify } = useSkills();
+  const {
+    people,
+    viewer,
+    viewerId,
+    setViewerId,
+    talentEnabled,
+    notice,
+    notify,
+    actor,
+    choices,
+    saving,
+  } = useSkills();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -64,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
   function changeViewer(id: string): void {
     setViewerId(id);
     notify("");
-    const selected = people.find((person) => person.id === id);
+    const selected = choices.find((person) => person.id === id);
     void navigate({ to: selected?.role === "colaborador" ? "/mi-evaluacion" : "/" });
   }
   return (
@@ -214,7 +226,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             </strong>
           </div>
           <div className="topbar-right">
-            <span className="prototype-label">Prototipo</span>
+            <SignOutButton />
             <Button
               variant="ghost"
               size="icon"
@@ -245,42 +257,44 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             </span>
           </div>
         </header>
-        <div className="view-as">
-          <span>
-            <span className="simulation-dot" />
-            {viewerId === "1"
-              ? "Vista de superadmin"
-              : `Vista de ${viewer.role === "lider" ? "líder" : viewer.role === "colaborador" ? "colaborador" : "superadmin"}`}
-          </span>
-          <div>
-            <label id="view-as-label">Ver como…</label>
-            <Select value={viewerId} onValueChange={changeViewer}>
-              <SelectTrigger className="view-select" aria-labelledby="view-as-label">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {people
-                  .filter((person) => person.active)
-                  .map((person) => (
-                    <SelectItem key={person.id} value={person.id}>
-                      {person.name}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-            {viewerId !== "1" && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  changeViewer("1");
-                }}
-              >
-                Volver a Ana <ArrowUpRight />
-              </Button>
-            )}
+        {actor.role === "superadmin" && (
+          <div className="view-as">
+            <span>
+              <span className="simulation-dot" />
+              {viewerId === actor.id
+                ? "Vista de superadmin"
+                : `Vista de ${viewer.role === "lider" ? "líder" : viewer.role === "colaborador" ? "colaborador" : "superadmin"}`}
+            </span>
+            <div>
+              <label id="view-as-label">Ver como…</label>
+              <Select value={viewerId} onValueChange={changeViewer} disabled={saving}>
+                <SelectTrigger className="view-select" aria-labelledby="view-as-label">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {choices
+                    .filter((person) => person.active)
+                    .map((person) => (
+                      <SelectItem key={person.id} value={person.id}>
+                        {person.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              {viewerId !== actor.id && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    changeViewer(actor.id);
+                  }}
+                >
+                  Volver a {actor.name.split(" ")[0]} <ArrowUpRight />
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {notice !== "" && (
           <div className="notice" role="status">
             <span>{notice}</span>

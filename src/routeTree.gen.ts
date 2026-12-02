@@ -9,108 +9,127 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as BetsRouteImport } from './routes/bets'
-import { Route as CicloRouteImport } from './routes/ciclo'
-import { Route as MiEvaluacionRouteImport } from './routes/mi-evaluacion'
-import { Route as PersonasRouteImport } from './routes/personas'
-import { Route as RecordatoriosRouteImport } from './routes/recordatorios'
-import { Route as TopTalentRouteImport } from './routes/top-talent'
-import { Route as UsuariosRouteImport } from './routes/usuarios'
-import { Route as PersonasIndexRouteImport } from './routes/personas.index'
-import { Route as PersonasIdRouteImport } from './routes/personas.$id'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedBetsRouteImport } from './routes/_authenticated/bets'
+import { Route as AuthenticatedCicloRouteImport } from './routes/_authenticated/ciclo'
+import { Route as AuthenticatedMiEvaluacionRouteImport } from './routes/_authenticated/mi-evaluacion'
+import { Route as AuthenticatedPersonasRouteImport } from './routes/_authenticated/personas'
+import { Route as AuthenticatedRecordatoriosRouteImport } from './routes/_authenticated/recordatorios'
+import { Route as AuthenticatedTopTalentRouteImport } from './routes/_authenticated/top-talent'
+import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authenticated/personas.index'
+import { Route as AuthenticatedPersonasIdRouteImport } from './routes/_authenticated/personas.$id'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BetsRoute = BetsRouteImport.update({
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBetsRoute = AuthenticatedBetsRouteImport.update({
   id: '/bets',
   path: '/bets',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const CicloRoute = CicloRouteImport.update({
+const AuthenticatedCicloRoute = AuthenticatedCicloRouteImport.update({
   id: '/ciclo',
   path: '/ciclo',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const MiEvaluacionRoute = MiEvaluacionRouteImport.update({
-  id: '/mi-evaluacion',
-  path: '/mi-evaluacion',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PersonasRoute = PersonasRouteImport.update({
+const AuthenticatedMiEvaluacionRoute =
+  AuthenticatedMiEvaluacionRouteImport.update({
+    id: '/mi-evaluacion',
+    path: '/mi-evaluacion',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPersonasRoute = AuthenticatedPersonasRouteImport.update({
   id: '/personas',
   path: '/personas',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const RecordatoriosRoute = RecordatoriosRouteImport.update({
-  id: '/recordatorios',
-  path: '/recordatorios',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TopTalentRoute = TopTalentRouteImport.update({
+const AuthenticatedRecordatoriosRoute =
+  AuthenticatedRecordatoriosRouteImport.update({
+    id: '/recordatorios',
+    path: '/recordatorios',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTopTalentRoute = AuthenticatedTopTalentRouteImport.update({
   id: '/top-talent',
   path: '/top-talent',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const UsuariosRoute = UsuariosRouteImport.update({
+const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const PersonasIndexRoute = PersonasIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PersonasRoute,
-} as any)
-const PersonasIdRoute = PersonasIdRouteImport.update({
+const AuthenticatedPersonasIndexRoute =
+  AuthenticatedPersonasIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPersonasRoute,
+  } as any)
+const AuthenticatedPersonasIdRoute = AuthenticatedPersonasIdRouteImport.update({
   id: '/$id',
   path: '/$id',
-  getParentRoute: () => PersonasRoute,
+  getParentRoute: () => AuthenticatedPersonasRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/bets': typeof BetsRoute
-  '/ciclo': typeof CicloRoute
-  '/mi-evaluacion': typeof MiEvaluacionRoute
-  '/personas': typeof PersonasRouteWithChildren
-  '/recordatorios': typeof RecordatoriosRoute
-  '/top-talent': typeof TopTalentRoute
-  '/usuarios': typeof UsuariosRoute
-  '/personas/$id': typeof PersonasIdRoute
-  '/personas/': typeof PersonasIndexRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
+  '/bets': typeof AuthenticatedBetsRoute
+  '/ciclo': typeof AuthenticatedCicloRoute
+  '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
+  '/personas': typeof AuthenticatedPersonasRouteWithChildren
+  '/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/top-talent': typeof AuthenticatedTopTalentRoute
+  '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/personas/': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/bets': typeof BetsRoute
-  '/ciclo': typeof CicloRoute
-  '/mi-evaluacion': typeof MiEvaluacionRoute
-  '/recordatorios': typeof RecordatoriosRoute
-  '/top-talent': typeof TopTalentRoute
-  '/usuarios': typeof UsuariosRoute
-  '/personas/$id': typeof PersonasIdRoute
-  '/personas': typeof PersonasIndexRoute
+  '/auth': typeof AuthRoute
+  '/bets': typeof AuthenticatedBetsRoute
+  '/ciclo': typeof AuthenticatedCicloRoute
+  '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
+  '/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/top-talent': typeof AuthenticatedTopTalentRoute
+  '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/personas': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/bets': typeof BetsRoute
-  '/ciclo': typeof CicloRoute
-  '/mi-evaluacion': typeof MiEvaluacionRoute
-  '/personas': typeof PersonasRouteWithChildren
-  '/recordatorios': typeof RecordatoriosRoute
-  '/top-talent': typeof TopTalentRoute
-  '/usuarios': typeof UsuariosRoute
-  '/personas/$id': typeof PersonasIdRoute
-  '/personas/': typeof PersonasIndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/bets': typeof AuthenticatedBetsRoute
+  '/_authenticated/ciclo': typeof AuthenticatedCicloRoute
+  '/_authenticated/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
+  '/_authenticated/personas': typeof AuthenticatedPersonasRouteWithChildren
+  '/_authenticated/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/_authenticated/top-talent': typeof AuthenticatedTopTalentRoute
+  '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/bets'
     | '/ciclo'
     | '/mi-evaluacion'
@@ -122,138 +141,169 @@ export interface FileRouteTypes {
     | '/personas/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
+    | '/auth'
     | '/bets'
     | '/ciclo'
     | '/mi-evaluacion'
     | '/recordatorios'
     | '/top-talent'
     | '/usuarios'
+    | '/'
     | '/personas/$id'
     | '/personas'
   id:
     | '__root__'
-    | '/'
-    | '/bets'
-    | '/ciclo'
-    | '/mi-evaluacion'
-    | '/personas'
-    | '/recordatorios'
-    | '/top-talent'
-    | '/usuarios'
-    | '/personas/$id'
-    | '/personas/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/bets'
+    | '/_authenticated/ciclo'
+    | '/_authenticated/mi-evaluacion'
+    | '/_authenticated/personas'
+    | '/_authenticated/recordatorios'
+    | '/_authenticated/top-talent'
+    | '/_authenticated/usuarios'
+    | '/_authenticated/'
+    | '/_authenticated/personas/$id'
+    | '/_authenticated/personas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  BetsRoute: typeof BetsRoute
-  CicloRoute: typeof CicloRoute
-  MiEvaluacionRoute: typeof MiEvaluacionRoute
-  PersonasRoute: typeof PersonasRouteWithChildren
-  RecordatoriosRoute: typeof RecordatoriosRoute
-  TopTalentRoute: typeof TopTalentRoute
-  UsuariosRoute: typeof UsuariosRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/bets': {
-      id: '/bets'
+    '/_authenticated/bets': {
+      id: '/_authenticated/bets'
       path: '/bets'
       fullPath: '/bets'
-      preLoaderRoute: typeof BetsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedBetsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/ciclo': {
-      id: '/ciclo'
+    '/_authenticated/ciclo': {
+      id: '/_authenticated/ciclo'
       path: '/ciclo'
       fullPath: '/ciclo'
-      preLoaderRoute: typeof CicloRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedCicloRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/mi-evaluacion': {
-      id: '/mi-evaluacion'
+    '/_authenticated/mi-evaluacion': {
+      id: '/_authenticated/mi-evaluacion'
       path: '/mi-evaluacion'
       fullPath: '/mi-evaluacion'
-      preLoaderRoute: typeof MiEvaluacionRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedMiEvaluacionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/personas': {
-      id: '/personas'
+    '/_authenticated/personas': {
+      id: '/_authenticated/personas'
       path: '/personas'
       fullPath: '/personas'
-      preLoaderRoute: typeof PersonasRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedPersonasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/recordatorios': {
-      id: '/recordatorios'
+    '/_authenticated/recordatorios': {
+      id: '/_authenticated/recordatorios'
       path: '/recordatorios'
       fullPath: '/recordatorios'
-      preLoaderRoute: typeof RecordatoriosRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedRecordatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/top-talent': {
-      id: '/top-talent'
+    '/_authenticated/top-talent': {
+      id: '/_authenticated/top-talent'
       path: '/top-talent'
       fullPath: '/top-talent'
-      preLoaderRoute: typeof TopTalentRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedTopTalentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/usuarios': {
-      id: '/usuarios'
+    '/_authenticated/usuarios': {
+      id: '/_authenticated/usuarios'
       path: '/usuarios'
       fullPath: '/usuarios'
-      preLoaderRoute: typeof UsuariosRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/personas/': {
-      id: '/personas/'
+    '/_authenticated/personas/': {
+      id: '/_authenticated/personas/'
       path: '/'
       fullPath: '/personas/'
-      preLoaderRoute: typeof PersonasIndexRouteImport
-      parentRoute: typeof PersonasRoute
+      preLoaderRoute: typeof AuthenticatedPersonasIndexRouteImport
+      parentRoute: typeof AuthenticatedPersonasRoute
     }
-    '/personas/$id': {
-      id: '/personas/$id'
+    '/_authenticated/personas/$id': {
+      id: '/_authenticated/personas/$id'
       path: '/$id'
       fullPath: '/personas/$id'
-      preLoaderRoute: typeof PersonasIdRouteImport
-      parentRoute: typeof PersonasRoute
+      preLoaderRoute: typeof AuthenticatedPersonasIdRouteImport
+      parentRoute: typeof AuthenticatedPersonasRoute
     }
   }
 }
 
-interface PersonasRouteChildren {
-  PersonasIdRoute: typeof PersonasIdRoute
-  PersonasIndexRoute: typeof PersonasIndexRoute
+interface AuthenticatedPersonasRouteChildren {
+  AuthenticatedPersonasIdRoute: typeof AuthenticatedPersonasIdRoute
+  AuthenticatedPersonasIndexRoute: typeof AuthenticatedPersonasIndexRoute
 }
 
-const PersonasRouteChildren: PersonasRouteChildren = {
-  PersonasIdRoute: PersonasIdRoute,
-  PersonasIndexRoute: PersonasIndexRoute,
+const AuthenticatedPersonasRouteChildren: AuthenticatedPersonasRouteChildren = {
+  AuthenticatedPersonasIdRoute: AuthenticatedPersonasIdRoute,
+  AuthenticatedPersonasIndexRoute: AuthenticatedPersonasIndexRoute,
 }
 
-const PersonasRouteWithChildren = PersonasRoute._addFileChildren(
-  PersonasRouteChildren,
-)
+const AuthenticatedPersonasRouteWithChildren =
+  AuthenticatedPersonasRoute._addFileChildren(
+    AuthenticatedPersonasRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBetsRoute: typeof AuthenticatedBetsRoute
+  AuthenticatedCicloRoute: typeof AuthenticatedCicloRoute
+  AuthenticatedMiEvaluacionRoute: typeof AuthenticatedMiEvaluacionRoute
+  AuthenticatedPersonasRoute: typeof AuthenticatedPersonasRouteWithChildren
+  AuthenticatedRecordatoriosRoute: typeof AuthenticatedRecordatoriosRoute
+  AuthenticatedTopTalentRoute: typeof AuthenticatedTopTalentRoute
+  AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBetsRoute: AuthenticatedBetsRoute,
+  AuthenticatedCicloRoute: AuthenticatedCicloRoute,
+  AuthenticatedMiEvaluacionRoute: AuthenticatedMiEvaluacionRoute,
+  AuthenticatedPersonasRoute: AuthenticatedPersonasRouteWithChildren,
+  AuthenticatedRecordatoriosRoute: AuthenticatedRecordatoriosRoute,
+  AuthenticatedTopTalentRoute: AuthenticatedTopTalentRoute,
+  AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  BetsRoute: BetsRoute,
-  CicloRoute: CicloRoute,
-  MiEvaluacionRoute: MiEvaluacionRoute,
-  PersonasRoute: PersonasRouteWithChildren,
-  RecordatoriosRoute: RecordatoriosRoute,
-  TopTalentRoute: TopTalentRoute,
-  UsuariosRoute: UsuariosRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

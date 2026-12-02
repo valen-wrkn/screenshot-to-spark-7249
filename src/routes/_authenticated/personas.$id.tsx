@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PersonPage } from "@/features/skills/evaluation";
-export const Route = createFileRoute("/personas/$id")({
+export const Route = createFileRoute("/_authenticated/personas/$id")({
   head: () => ({
     meta: [
       { title: "Ficha de persona · Pirámide de Skills" },

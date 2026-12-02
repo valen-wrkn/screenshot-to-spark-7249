@@ -114,7 +114,7 @@ export function CyclePage(): ReactElement {
 }
 
 export function UsersPage(): ReactElement {
-  const { viewer, people, talentEnabled, toggleTalent } = useSkills();
+  const { viewer, people, talentEnabled, toggleTalent, saving } = useSkills();
   if (viewer.role !== "superadmin") {
     return <Restricted />;
   }
@@ -171,6 +171,7 @@ export function UsersPage(): ReactElement {
                         <Switch
                           aria-label={`${person.name} ve Top Talent y Bets`}
                           checked={talentEnabled.includes(person.id)}
+                          disabled={saving}
                           onCheckedChange={() => {
                             toggleTalent(person.id);
                           }}

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { TalentPage } from "@/features/skills/talent";
 
-export const Route = createFileRoute("/bets")({
+export const Route = createFileRoute("/_authenticated/bets")({
   head: () => ({
     meta: [
       { title: "Bets · Pirámide de Skills" },

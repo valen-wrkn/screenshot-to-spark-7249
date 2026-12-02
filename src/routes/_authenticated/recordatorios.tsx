@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { RemindersPage } from "@/features/skills/admin";
 
-export const Route = createFileRoute("/recordatorios")({
+export const Route = createFileRoute("/_authenticated/recordatorios")({
   head: () => ({
     meta: [
       { title: "Recordatorios · Pirámide de Skills" },

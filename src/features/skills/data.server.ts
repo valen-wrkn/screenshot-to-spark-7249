@@ -1,0 +1,291 @@
+import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import type { Database, Tables } from "@/integrations/supabase/types";
+import type { Person, Skill, Ratings, SkillKey } from "./model";
+import type { SkillsSnapshot, SaveAction } from "./contracts";
+
+type Client = SupabaseClient<Database>;
+
+export async function scopedClient(
+  client: Client,
+  userId: string,
+  viewerId: string | null,
+): Promise<Client> {
+  if (viewerId === null) {
+    return client;
+  }
+  const { data, error } = await client.rpc("has_role", { _user_id: userId, _role: "superadmin" });
+  if (error !== null || !data) {
+    throw new Error("Solo el superadmin puede usar Ver como…");
+  }
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const authorization = getRequestHeader("authorization");
+  if (url === undefined || key === undefined || authorization === undefined) {
+    throw new Error("No se pudo validar la sesión.");
+  }
+  return createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { apikey: key, Authorization: authorization, "x-skills-viewer": viewerId } },
+  });
+}
+
+function personFromRow(
+  row: Tables<"personas">,
+  role: Person["role"],
+  names: ReadonlyMap<string, string>,
+): Person {
+  if (row.nivel !== 1 && row.nivel !== 2 && row.nivel !== 3) {
+    throw new Error("Nivel de persona inválido.");
+  }
+  return {
+    id: row.id,
+    name: row.nombre,
+    email: row.email,
+    job: row.rol,
+    area: row.area,
+    level: row.nivel,
+    leader: row.lider === null ? "" : (names.get(row.lider) ?? ""),
+    role,
+    active: row.activa,
+    talent: "",
+    betStart: "",
+    leaderRatings: {},
+    selfRatings: {},
+    evidence: {},
+    submitted: "",
+    conversation: { date: "", notes: "", agreements: "", saved: false, shared: false },
+  };
+}
+
+export async function readSnapshot(
+  base: Client,
+  client: Client,
+  userId: string,
+): Promise<SkillsSnapshot> {
+  const [
+    persons,
+    roles,
+    skills,
+    evaluations,
+    selfEvaluations,
+    conversations,
+    talent,
+    actorRow,
+    actorRole,
+  ] = await Promise.all([
+    client.from("personas").select("*").order("created_at").order("id"),
+    client.from("user_roles").select("*"),
+    client.from("skills").select("*"),
+    client.from("evaluaciones").select("*"),
+    client.from("autoevaluaciones").select("*"),
+    client.from("conversaciones").select("*"),
+    client.from("estado_talento").select("*"),
+    base.from("personas").select("*").eq("user_id", userId).maybeSingle(),
+    base.from("user_roles").select("*").eq("user_id", userId).maybeSingle(),
+  ]);
+  const results = [
+    persons,
+    roles,
+    skills,
+    evaluations,
+    selfEvaluations,
+    conversations,
+    talent,
+    actorRow,
+    actorRole,
+  ];
+  if (results.some((result) => result.error !== null)) {
+    throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
+  }
+  if (actorRow.data === null || actorRole.data === null || !actorRow.data.activa) {
+    throw new Error(
+      "Tu cuenta no está vinculada a una persona activa. Contactá a quien administra el ciclo.",
+    );
+  }
+  const names = new Map((persons.data ?? []).map((row) => [row.id, row.nombre]));
+  const roleMap = new Map((roles.data ?? []).map((row) => [row.persona_id, row.role]));
+  const people = (persons.data ?? []).map((row) =>
+    personFromRow(row, roleMap.get(row.id) ?? "colaborador", names),
+  );
+  const personMap = new Map(people.map((person) => [person.id, person]));
+  for (const row of evaluations.data ?? []) {
+    const person = personMap.get(row.persona_id);
+    if (person !== undefined) {
+      person.leaderRatings[row.skill] = row.calificacion;
+    }
+  }
+  for (const row of selfEvaluations.data ?? []) {
+    const person = personMap.get(row.persona_id);
+    if (person !== undefined) {
+      person.selfRatings[row.skill] = row.calificacion;
+      person.evidence[row.skill] = row.evidencia;
+      person.submitted = row.fecha_envio ?? "";
+    }
+  }
+  for (const row of conversations.data ?? []) {
+    const person = personMap.get(row.persona_id);
+    if (person !== undefined) {
+      person.conversation = {
+        date: row.fecha,
+        notes: row.notas,
+        agreements: row.acuerdos,
+        saved: true,
+        shared: row.compartida,
+      };
+    }
+  }
+  for (const row of talent.data ?? []) {
+    const person = personMap.get(row.persona_id);
+    if (person !== undefined && (row.tipo === "top" || row.tipo === "bet")) {
+      person.talent = row.tipo;
+      person.betStart = row.bet_inicio ?? "";
+    }
+  }
+  const { data: effective, error: effectiveError } = await client.rpc("effective_persona");
+  if (effectiveError !== null || effective === null || !personMap.has(effective)) {
+    throw new Error("No se encontró la persona de esta sesión.");
+  }
+  const actor = personFromRow(actorRow.data, actorRole.data.role, names);
+  let choices: SkillsSnapshot["choices"] = [];
+  if (actor.role === "superadmin") {
+    const [allPeople, allRoles] = await Promise.all([
+      base.from("personas").select("id,nombre,activa"),
+      base.from("user_roles").select("persona_id,role"),
+    ]);
+    if (allPeople.error !== null || allRoles.error !== null) {
+      throw new Error("No se pudieron cargar las personas para simular.");
+    }
+    const allRoleMap = new Map((allRoles.data ?? []).map((row) => [row.persona_id, row.role]));
+    choices = (allPeople.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.nombre,
+      active: row.activa,
+      role: allRoleMap.get(row.id) ?? "colaborador",
+    }));
+  }
+  const mappedSkills: Array<Skill> = (skills.data ?? []).map((row) => {
+    if (row.nivel !== 1 && row.nivel !== 2 && row.nivel !== 3) {
+      throw new Error("Nivel de skill inválido.");
+    }
+    return {
+      key: row.clave,
+      name: row.nombre,
+      level: row.nivel,
+      signal: row.senal,
+      BE: row.be,
+      ME: row.me,
+      EE: row.ee,
+    };
+  });
+  return {
+    people,
+    skills: mappedSkills,
+    actor,
+    viewerId: effective,
+    choices,
+    talentEnabled: (roles.data ?? []).filter((row) => row.ve_talento).map((row) => row.persona_id),
+  };
+}
+
+const keys: ReadonlyArray<SkillKey> = ["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"];
+function ratingRows(
+  personId: string,
+  ratings: Ratings,
+): Array<{ persona_id: string; skill: SkillKey; calificacion: "BE" | "ME" | "EE" }> {
+  return keys.flatMap((skill) => {
+    const calificacion = ratings[skill];
+    return calificacion === undefined ? [] : [{ persona_id: personId, skill, calificacion }];
+  });
+}
+
+export async function persistAction(
+  client: Client,
+  personId: string,
+  action: SaveAction,
+): Promise<void> {
+  if (action.kind === "leader") {
+    const rows = ratingRows(personId, action.ratings);
+    if (rows.length === 0) {
+      throw new Error("Calificá al menos un skill.");
+    }
+    const { error } = await client.from("evaluaciones").upsert(rows);
+    if (error !== null) {
+      throw new Error("No se pudo guardar la evaluación.");
+    }
+    return;
+  }
+  if (action.kind === "self") {
+    const rows = ratingRows(personId, action.ratings).map((row) => ({
+      persona_id: row.persona_id,
+      skill: row.skill,
+      calificacion: row.calificacion,
+      evidencia: action.evidence[row.skill] ?? "",
+    }));
+    if (rows.length === 0) {
+      throw new Error("Calificá al menos un skill.");
+    }
+    const { error } = await client.from("autoevaluaciones").upsert(rows);
+    if (error !== null) {
+      throw new Error("No se pudo guardar tu autoevaluación.");
+    }
+    if (action.submit) {
+      const result = await client.rpc("submit_self_evaluation", { target: personId });
+      if (result.error !== null) {
+        throw new Error("Completá todos los skills antes de enviar.");
+      }
+    }
+    return;
+  }
+  if (action.kind === "permission") {
+    const { error } = await client.rpc("set_talent_permission", {
+      target: personId,
+      enabled: action.enabled,
+    });
+    if (error !== null) {
+      throw new Error("No se pudo cambiar el permiso de talento.");
+    }
+    return;
+  }
+  if (action.kind === "active") {
+    const { data, error } = await client
+      .from("personas")
+      .update({ activa: action.active })
+      .eq("id", personId)
+      .select("id");
+    if (error !== null || data === null || data.length !== 1) {
+      throw new Error("No se pudo cambiar el estado de la persona.");
+    }
+    return;
+  }
+  if (action.kind === "share") {
+    const { data, error } = await client
+      .from("conversaciones")
+      .update({ compartida: true })
+      .eq("persona_id", personId)
+      .select("persona_id");
+    if (error !== null || data === null || data.length !== 1) {
+      throw new Error("Guardá el registro antes de compartir la devolución.");
+    }
+    return;
+  }
+  const previous = await client
+    .from("conversaciones")
+    .select("compartida")
+    .eq("persona_id", personId)
+    .maybeSingle();
+  if (previous.error !== null) {
+    throw new Error("No se pudo cargar la conversación.");
+  }
+  const { error } = await client.from("conversaciones").upsert({
+    persona_id: personId,
+    fecha: action.date,
+    notas: action.notes,
+    acuerdos: action.agreements,
+    compartida: previous.data?.compartida ?? false,
+  });
+  if (error !== null) {
+    throw new Error("No se pudo guardar la conversación.");
+  }
+}

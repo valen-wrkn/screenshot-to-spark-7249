@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { UsersPage } from "@/features/skills/admin";
 
-export const Route = createFileRoute("/usuarios")({
+export const Route = createFileRoute("/_authenticated/usuarios")({
   head: () => ({
     meta: [
       { title: "Usuarios · Pirámide de Skills" },

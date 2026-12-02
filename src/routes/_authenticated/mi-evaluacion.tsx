@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MyEvaluation } from "@/features/skills/evaluation";
 
-export const Route = createFileRoute("/mi-evaluacion")({
+export const Route = createFileRoute("/_authenticated/mi-evaluacion")({
   head: () => ({
     meta: [
       { title: "Mi evaluación · Pirámide de Skills" },
