@@ -5,7 +5,7 @@ import type { SkillsSnapshot } from "./contracts";
 
 export const getSkillsSnapshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(viewerInput)
+  .validator(viewerInput)
   .handler(async ({ data, context }): Promise<SkillsSnapshot> => {
     const { scopedClient, readSnapshot } = await import("./data.server");
     const client = await scopedClient(context.supabase, context.userId, data.viewerId);
@@ -14,7 +14,7 @@ export const getSkillsSnapshot = createServerFn({ method: "POST" })
 
 export const saveSkillsAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(mutationInput)
+  .validator(mutationInput)
   .handler(async ({ data, context }): Promise<void> => {
     const { scopedClient, persistAction } = await import("./data.server");
     const client = await scopedClient(context.supabase, context.userId, data.viewerId);

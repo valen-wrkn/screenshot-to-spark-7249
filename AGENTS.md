@@ -31,9 +31,13 @@ use the editor.
 
 ## Prototype architecture
 
-- Keep the fictional CSV seed, evaluation rules and React session state in `src/features/skills`; one root provider preserves edits across route navigation without adding persistence to the Prompt 1 prototype.
-- Use distinct TanStack leaf routes for each screen with page-specific metadata; shared navigation lives around the root Outlet so all screens retain the same shell.
-- Treat the role selector as superadmin-owned simulation, not authentication; filter all rendered scope and feedback with the tested domain rules and never represent client-only filtering as database security.
+- Keep skills domain rules, schemas and data mapping in `src/features/skills`; seed production data through database migrations and keep the fictional TypeScript seed only as test fixtures so authenticated screens never fall back to public demo data.
+- Put cycle screens under the client-only `_authenticated` layout with a shared shell and initial TanStack Query loader; keep `/auth` public so magic links and hard refreshes hydrate the browser session before private reads.
+- Persist through authenticated TanStack server functions using the user-scoped client; keep elevated credentials out of ordinary reads so RLS remains the security boundary.
+- Keep role assignments in `user_roles` and link accounts to Personas by verified Auth identity/email, without profile records; privilege changes require database-validated superadmin access to prevent escalation.
+- Restrict simulation to authenticated superadmins and forward its effective-person header only after server authorization; database policies scope every simulated read/write and exclude both the effective and actual person's talent.
+- Store security-definer RLS helpers in the unexposed `skills_private` schema with public invoker wrappers; this avoids recursive RLS without exposing privileged functions as public API endpoints.
+- Preserve existing request middleware and attach browser bearer tokens in function middleware; register one root auth subscriber for identity events and clear private query data on sign-out to prevent cross-account cache leaks.
 
 ## Linting
 

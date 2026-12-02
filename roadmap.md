@@ -3,7 +3,9 @@
 - [x] Implement role simulation, team scope, visibility and evaluation workflow rules.
 - [x] Verify permission rules, central workflow and mobile layout; run lint and tests.
 - [x] Verify the user's existing database connection (external project connected).
-- [ ] Implement Prompt 2 database schema, CSV seed and database-enforced permissions.
-- [ ] Implement magic-link login, linked users and superadmin-only role simulation.
-- [ ] Link the supplied real email to Ana Duarte for superadmin magic-link access.
-- [ ] Verify authenticated read/write flows and report table policies and test-user access.
+- [x] Implement Prompt 2 database schema, CSV seed and database-enforced permissions.
+- [x] Implement magic-link login, linked users and superadmin-only role simulation.
+- [x] Link the supplied real email to Ana Duarte for superadmin magic-link access.
+- [x] Verify signed-out desktop/mobile routes, email-provider settings, data counts and 24 automated tests; report table policies and test-user access.
+- [ ] Verify authenticated reads, writes and simulation end-to-end (blocked: external backend does not support agent session minting; requires the user's real login).
+- [ ] Confirm magic-link redirect allow-list and email delivery (blocked: user must add the exact preview /auth URL in external Auth settings and request a link).

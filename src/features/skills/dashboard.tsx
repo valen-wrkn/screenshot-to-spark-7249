@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSkills } from "./context";
-import { PageTitle, PeopleTable, Restricted, RatingBadge } from "./shared";
+import { PageTitle, PeopleTable, RatingBadge } from "./shared";
+import { MyEvaluation } from "./evaluation";
 import {
   canSeeTalent,
   visibleTalent,
@@ -57,7 +58,7 @@ export function Dashboard(): ReactElement {
   const { people, viewer, skills, talentEnabled } = useSkills();
   const [level, setLevel] = useState<Level>(3);
   if (viewer.role === "colaborador") {
-    return <Restricted />;
+    return <MyEvaluation />;
   }
   const team = teamFor(viewer, people);
   const submitted = team.filter((person) => person.submitted !== "").length;

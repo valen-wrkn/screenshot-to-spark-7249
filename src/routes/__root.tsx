@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/features/skills/auth";
 
 function NotFoundComponent() {
   return (
@@ -50,7 +51,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           No pudimos abrir esta página
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {error instanceof Error ? error.message : "Volvé a intentar o ingresá nuevamente."}
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
             onClick={() => {
@@ -67,6 +70,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Ir al inicio
           </a>
+          <SignOutButton />
         </div>
       </div>
     </div>
