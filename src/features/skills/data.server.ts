@@ -4,7 +4,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
-import { betGoals, betRatings, betProgress } from "./bets-model";
+import { betGoals, betRatings, betProgress, betContacts } from "./bets-model";
 import type { Bet } from "./bets-model";
 
 type Client = SupabaseClient<Database>;
@@ -79,6 +79,7 @@ export async function readSnapshot(
     bets,
     betEvents,
     betAudit,
+    contacts,
   ] = await Promise.all([
     client.from("personas").select("*").order("created_at").order("id"),
     client.from("user_roles").select("*"),
@@ -92,6 +93,7 @@ export async function readSnapshot(
     client.from("bets").select("*").order("inicio", { ascending: false }),
     client.from("bet_eventos").select("*"),
     client.from("bet_auditoria").select("*").order("created_at"),
+    client.rpc("bet_contacts"),
   ]);
   const results = [
     persons,
@@ -106,6 +108,7 @@ export async function readSnapshot(
     bets,
     betEvents,
     betAudit,
+    contacts,
   ];
   if (results.some((result) => result.error !== null)) {
     throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
@@ -190,6 +193,7 @@ export async function readSnapshot(
       EE: row.ee,
     };
   });
+  const contactMap = betContacts.parse(contacts.data);
   return {
     bets: (bets.data ?? []).map((row): Bet => {
       if (
@@ -202,6 +206,10 @@ export async function readSnapshot(
         throw new Error("Estado de Bet inválido.");
       }
       return {
+        contacts: contactMap[row.id] ?? {
+          leader: { id: row.lider_id, name: row.lider_id, email: "" },
+          people: { id: row.people_id, name: row.people_id, email: "" },
+        },
         id: row.id,
         personId: row.persona_id,
         start: row.inicio,

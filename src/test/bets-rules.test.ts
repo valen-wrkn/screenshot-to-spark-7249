@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+import {
+  addDays,
+  betAction,
+  betSchedule,
+  calendarForBet,
+  canReadBet,
+  currentBetRatings,
+  isDueDecision,
+  isOverdue,
+  pendingEvents,
+  suggestOutcome,
+} from "@/features/skills/bets-model";
+import type { Bet, BetEvent } from "@/features/skills/bets-model";
+import type { Person } from "@/features/skills/model";
+import { initialPeople } from "@/features/skills/seed";
+
+function person(id: string): Person {
+  const result = initialPeople.find((member) => member.id === id);
+  if (result === undefined) {
+    throw new Error("Missing fixture");
+  }
+  return result;
+}
+function fixture(): Bet {
+  return {
+    id: "a6000000-0000-4000-8000-000000000006",
+    personId: "6",
+    start: "2026-11-02",
+    duration: 90,
+    decision: "2027-01-31",
+    leaderId: "4",
+    peopleId: "1",
+    contacts: { leader: person("4"), people: person("1") },
+    goals: [
+      { skill: "e2e", objetivo: "Entregar a tiempo" },
+      { skill: "la", objetivo: "Aplicar feedback" },
+    ],
+    initial: { e2e: "BE", la: "BE", bfa: "ME" },
+    plan: "Plan",
+    agreements: "Acuerdos",
+    status: "seguimiento",
+    outcome: null,
+    reason: null,
+    closed: null,
+    version: 0,
+    updated: "2026-12-03T13:00:00+00:00",
+    events: betSchedule("2026-11-02").map((item, index): BetEvent => ({
+      id: `event-${index}`,
+      betId: "a6000000-0000-4000-8000-000000000006",
+      kind: item.kind,
+      day: item.day,
+      date: item.date,
+      cancelled: false,
+      recorded: null,
+      progress: {},
+      ratings: {},
+      comments: "",
+      nextSteps: "",
+      author: null,
+    })),
+    audit: [],
+  };
+}
+describe("Bet lifecycle rules", () => {
+  it("schedules check-ins at days 14,28,56,70,84, review 45 and decision 90", () => {
+    const schedule = betSchedule("2026-11-02");
+    expect(schedule.filter((item) => item.kind === "checkin").map((item) => item.day)).toEqual([
+      14, 28, 56, 70, 84,
+    ]);
+    expect(schedule.find((item) => item.kind === "revision")).toEqual({
+      day: 45,
+      date: "2026-12-17",
+      kind: "revision",
+    });
+    expect(schedule.find((item) => item.kind === "decision")).toEqual({
+      day: 90,
+      date: "2027-01-31",
+      kind: "decision",
+    });
+  });
+  it("marks pending events late only after their date", () => {
+    const event = fixture().events[0];
+    if (event === undefined) {
+      throw new Error("Missing event");
+    }
+    expect(isOverdue(event, "2026-11-16")).toBe(false);
+    expect(isOverdue(event, "2026-11-17")).toBe(true);
+    expect(isOverdue({ ...event, recorded: "2026-11-16" }, "2026-11-17")).toBe(false);
+  });
+  it("moves an active Bet to decision from day 80", () => {
+    expect(isDueDecision(fixture(), "2027-01-20")).toBe(false);
+    expect(isDueDecision(fixture(), "2027-01-21")).toBe(true);
+    expect(isDueDecision({ ...fixture(), status: "cerrado" }, "2027-01-31")).toBe(false);
+  });
+  it("recalification changes current ratings without changing the baseline", () => {
+    const bet = fixture();
+    const event = bet.events.find((item) => item.kind === "revision");
+    if (event === undefined) {
+      throw new Error("Missing revision");
+    }
+    event.recorded = "2026-12-17";
+    event.ratings = { e2e: "ME", la: "EE" };
+    expect(currentBetRatings(bet)).toEqual({ e2e: "ME", la: "EE", bfa: "ME" });
+    expect(bet.initial.e2e).toBe("BE");
+  });
+  it("suggests success only with all plan ratings ME or EE and no new BE", () => {
+    const bet = fixture();
+    bet.initial = { e2e: "ME", la: "EE", bfa: "ME" };
+    expect(suggestOutcome(bet, { bfa: "ME" }, "2026-12-03").outcome).toBe("superado");
+    expect(suggestOutcome(bet, { bfa: "BE" }, "2026-12-03").outcome).toBe("extender");
+  });
+  it("suggests no success at day 90 if a plan skill remains BE", () => {
+    expect(suggestOutcome(fixture(), {}, "2027-01-31").outcome).toBe("no_superado");
+  });
+  it("suggests extension before day 90 while improvement is incomplete", () => {
+    expect(suggestOutcome(fixture(), {}, "2026-12-17").outcome).toBe("extender");
+  });
+  it("requires a reason for closing", () => {
+    expect(
+      betAction.safeParse({
+        kind: "close",
+        betId: fixture().id,
+        date: "2026-12-03",
+        reason: " ",
+        outcome: "cancelado",
+        extension: 30,
+      }).success,
+    ).toBe(false);
+  });
+  it("allows closing before day 90", () => {
+    expect(
+      betAction.safeParse({
+        kind: "close",
+        betId: fixture().id,
+        date: "2026-12-03",
+        reason: "Mejora sostenida",
+        outcome: "superado",
+        extension: 30,
+      }).success,
+    ).toBe(true);
+  });
+  it.each([30, 60, 90])("allows an extension of %i days", (extension) => {
+    expect(
+      betAction.safeParse({
+        kind: "close",
+        betId: fixture().id,
+        date: "2026-12-03",
+        reason: "Consolidar",
+        outcome: "extender",
+        extension,
+      }).success,
+    ).toBe(true);
+  });
+  it("rejects any other extension duration", () => {
+    expect(
+      betAction.safeParse({
+        kind: "close",
+        betId: fixture().id,
+        date: "2026-12-03",
+        reason: "Consolidar",
+        outcome: "extender",
+        extension: 45,
+      }).success,
+    ).toBe(false);
+  });
+  it("removes reminders when closed or cancelled", () => {
+    expect(pendingEvents({ ...fixture(), status: "cerrado" })).toEqual([]);
+    const bet = fixture();
+    bet.events = bet.events.map((event) => ({ ...event, cancelled: true }));
+    expect(pendingEvents(bet)).toEqual([]);
+  });
+  it("has reminders exactly two days before an event", () => {
+    expect(addDays("2026-12-15", 2)).toBe("2026-12-17");
+  });
+});
+describe("Bet permissions", () => {
+  it("excludes the evaluated collaborator", () => {
+    expect(canReadBet(person("6"), "6", person("6"), ["4"], ["6"])).toBe(false);
+  });
+  it("excludes the actual person even under superadmin simulation", () => {
+    expect(canReadBet(person("1"), "6", person("6"), [], ["6"])).toBe(false);
+  });
+  it("permits enabled leaders only within their team", () => {
+    expect(canReadBet(person("4"), "4", person("6"), ["4"], ["6"])).toBe(true);
+    expect(canReadBet(person("4"), "4", person("10"), ["4"], ["6"])).toBe(false);
+  });
+  it("excludes leaders without talent access", () => {
+    expect(canReadBet(person("4"), "4", person("6"), [], ["6"])).toBe(false);
+  });
+  it("allows superadmin to view others but never themselves", () => {
+    expect(canReadBet(person("1"), "1", person("6"), [], [])).toBe(true);
+    expect(canReadBet(person("1"), "1", person("1"), [], [])).toBe(false);
+  });
+});
+describe("Private calendar invitations", () => {
+  it("creates seven 30-minute events with one-day alarms and only leader/People invited", () => {
+    const ics = calendarForBet(fixture(), person("6"), person("4"), person("1"));
+    expect(ics.match(/BEGIN:VEVENT/gu)?.length).toBe(7);
+    expect(ics).toContain("DTSTART:20261217T130000Z\r\nDTEND:20261217T133000Z");
+    expect(ics.match(/TRIGGER:-P1D/gu)?.length).toBe(7);
+    expect(ics).toContain(`ATTENDEE;RSVP=TRUE:mailto:${person("4").email}`);
+    expect(ics).toContain(`ATTENDEE;RSVP=TRUE:mailto:${person("1").email}`);
+    expect(ics).not.toContain(person("6").email);
+    expect(ics).not.toContain("Bet");
+    expect(ics).not.toContain("e2e");
+    expect(ics).toContain("DTSTAMP:20261203T130000Z");
+  });
+  it("rejects inviting the evaluated person", () => {
+    expect(() => calendarForBet(fixture(), person("6"), person("6"), person("1"))).toThrow();
+  });
+  it("preserves event IDs and increments sequence in updated invitations", () => {
+    const bet = fixture();
+    const original = calendarForBet(bet, person("6"), person("4"), person("1"));
+    bet.version = 1;
+    const updated = calendarForBet(bet, person("6"), person("4"), person("1"));
+    expect(original).toContain("UID:event-0@piramide-skills");
+    expect(updated).toContain("UID:event-0@piramide-skills");
+    expect(updated).toContain("SEQUENCE:1");
+  });
+  it("cancels every invitation after closure", () => {
+    const ics = calendarForBet(
+      { ...fixture(), status: "cerrado", version: 2 },
+      person("6"),
+      person("4"),
+      person("1"),
+    );
+    expect(ics).toContain("METHOD:CANCEL");
+    expect(ics.match(/STATUS:CANCELLED/gu)?.length).toBe(7);
+    expect(ics).not.toContain("BEGIN:VALARM");
+  });
+});

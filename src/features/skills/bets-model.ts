@@ -97,9 +97,22 @@ export interface Bet {
   events: Array<BetEvent>;
   audit: Array<BetAudit>;
 }
-export interface BetContact { id: string; name: string; email: string }
-export const betContacts = z.record(z.string(), z.object({ leader: z.object({ id: z.string(), name: z.string(), email: z.email() }), people: z.object({ id: z.string(), name: z.string(), email: z.email() }) }));
-interface BetSuggestion { outcome: "superado" | "no_superado" | "extender"; reason: string }
+export interface BetContact {
+  id: string;
+  name: string;
+  email: string;
+}
+export const betContacts = z.record(
+  z.string(),
+  z.object({
+    leader: z.object({ id: z.string(), name: z.string(), email: z.email() }),
+    people: z.object({ id: z.string(), name: z.string(), email: z.email() }),
+  }),
+);
+interface BetSuggestion {
+  outcome: "superado" | "no_superado" | "extender";
+  reason: string;
+}
 export const outcomeNames = {
   superado: "Superado",
   extender: "Extender",
@@ -117,14 +130,17 @@ export function betSchedule(
   duration = 90,
 ): Array<{ day: number; date: string; kind: BetEvent["kind"] }> {
   return [
-    ...[14, 28, 45, 56, 70, 84]
-      .flatMap(
-        (day) => day < duration ? [({
-            day,
-            date: addDays(start, day),
-            kind: day === 45 ? "revision" : "checkin",
-          }) satisfies { day: number; date: string; kind: BetEvent["kind"] }] : [],
-      ),
+    ...[14, 28, 45, 56, 70, 84].flatMap((day) =>
+      day < duration
+        ? [
+            {
+              day,
+              date: addDays(start, day),
+              kind: day === 45 ? "revision" : "checkin",
+            } satisfies { day: number; date: string; kind: BetEvent["kind"] },
+          ]
+        : [],
+    ),
     { day: duration, date: addDays(start, duration), kind: "decision" },
   ];
 }
@@ -137,11 +153,7 @@ export function currentBetRatings(bet: Bet): Ratings {
   }
   return current;
 }
-export function suggestOutcome(
-  bet: Bet,
-  external: Ratings,
-  today: string,
-): BetSuggestion {
+export function suggestOutcome(bet: Bet, external: Ratings, today: string): BetSuggestion {
   const current = currentBetRatings(bet);
   const complete = bet.goals.every(
     (goal) => current[goal.skill] === "ME" || current[goal.skill] === "EE",
@@ -227,7 +239,12 @@ function foldIcs(line: string): string {
   parts.push(part);
   return parts.join("\r\n");
 }
-export function calendarForBet(bet: Bet, person: BetContact, leader: BetContact, people: BetContact): string {
+export function calendarForBet(
+  bet: Bet,
+  person: BetContact,
+  leader: BetContact,
+  people: BetContact,
+): string {
   if (
     person.id === leader.id ||
     person.id === people.id ||

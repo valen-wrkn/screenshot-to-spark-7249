@@ -494,6 +494,7 @@ export type Database = {
     Functions: {
       actual_persona: { Args: Record<PropertyKey, never>; Returns: string }
       bet_action: { Args: { input: Json }; Returns: string }
+      bet_contacts: { Args: Record<PropertyKey, never>; Returns: Json }
       can_manage: { Args: { target: string }; Returns: boolean }
       effective_persona: { Args: Record<PropertyKey, never>; Returns: string }
       feedback_shared: { Args: { target: string }; Returns: boolean }

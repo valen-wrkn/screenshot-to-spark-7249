@@ -151,7 +151,9 @@ function BetPlanForm({
                   onChange={(event) => {
                     setGoals(
                       goals.map((item) =>
-                        item.skill === skill.key ? { skill: item.skill, objetivo: event.target.value } : item,
+                        item.skill === skill.key
+                          ? { skill: item.skill, objetivo: event.target.value }
+                          : item,
                       ),
                     );
                   }}
