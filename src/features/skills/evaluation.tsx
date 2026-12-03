@@ -43,6 +43,7 @@ import { Avatar, CycleStepper, PageTitle, RatingBadge, Restricted, TalentBadge }
 import { FeedbackAssistant } from "./feedback-assistant";
 import { analyzeFeedback } from "./feedback-ai.functions";
 import { appendFeedbackSummary } from "./feedback-ai";
+import { OpenBetButton } from "./bets-form";
 
 export function RatingChooser({
   skill,
@@ -432,6 +433,7 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
         </div>
         {viewer.role === "superadmin" && (
           <div className="header-actions">
+            <OpenBetButton person={person} />
             <Button
               variant="outline"
               size="sm"

@@ -60,6 +60,194 @@ export type Database = {
           },
         ]
       }
+      bet_auditoria: {
+        Row: {
+          accion: string
+          actor_id: string | null
+          bet_id: string
+          created_at: string
+          detalle: NonNullable<Json>
+          id: string
+          persona_efectiva: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          actor_id?: string | null
+          bet_id: string
+          created_at?: string
+          detalle: NonNullable<Json>
+          id?: string
+          persona_efectiva?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accion?: string
+          actor_id?: string | null
+          bet_id?: string
+          created_at?: string
+          detalle?: NonNullable<Json>
+          id?: string
+          persona_efectiva?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_auditoria_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bet_eventos: {
+        Row: {
+          avances: NonNullable<Json>
+          bet_id: string
+          calificaciones: NonNullable<Json>
+          cancelado: boolean
+          comentarios: string
+          created_at: string
+          dia: number
+          fecha: string
+          id: string
+          proximos_pasos: string
+          registrado_por: string | null
+          registro_fecha: string | null
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avances?: NonNullable<Json>
+          bet_id: string
+          calificaciones?: NonNullable<Json>
+          cancelado?: boolean
+          comentarios?: string
+          created_at?: string
+          dia: number
+          fecha: string
+          id?: string
+          proximos_pasos?: string
+          registrado_por?: string | null
+          registro_fecha?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          avances?: NonNullable<Json>
+          bet_id?: string
+          calificaciones?: NonNullable<Json>
+          cancelado?: boolean
+          comentarios?: string
+          created_at?: string
+          dia?: number
+          fecha?: string
+          id?: string
+          proximos_pasos?: string
+          registrado_por?: string | null
+          registro_fecha?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_eventos_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bets: {
+        Row: {
+          acuerdos: string
+          cierre_fecha: string | null
+          created_at: string
+          decision_fecha: string
+          duracion: number
+          estado: string
+          id: string
+          iniciales: NonNullable<Json>
+          inicio: string
+          lider_id: string
+          motivo: string | null
+          objetivos: NonNullable<Json>
+          people_id: string
+          persona_id: string
+          plan: string
+          resultado: string | null
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          acuerdos?: string
+          cierre_fecha?: string | null
+          created_at?: string
+          decision_fecha: string
+          duracion?: number
+          estado?: string
+          id?: string
+          iniciales: NonNullable<Json>
+          inicio: string
+          lider_id: string
+          motivo?: string | null
+          objetivos: NonNullable<Json>
+          people_id: string
+          persona_id: string
+          plan: string
+          resultado?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          acuerdos?: string
+          cierre_fecha?: string | null
+          created_at?: string
+          decision_fecha?: string
+          duracion?: number
+          estado?: string
+          id?: string
+          iniciales?: NonNullable<Json>
+          inicio?: string
+          lider_id?: string
+          motivo?: string | null
+          objetivos?: NonNullable<Json>
+          people_id?: string
+          persona_id?: string
+          plan?: string
+          resultado?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bets_lider_id_fkey"
+            columns: ["lider_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_people_id_fkey"
+            columns: ["people_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversaciones: {
         Row: {
           acuerdos: string
@@ -305,6 +493,7 @@ export type Database = {
     }
     Functions: {
       actual_persona: { Args: Record<PropertyKey, never>; Returns: string }
+      bet_action: { Args: { input: Json }; Returns: string }
       can_manage: { Args: { target: string }; Returns: boolean }
       effective_persona: { Args: Record<PropertyKey, never>; Returns: string }
       feedback_shared: { Args: { target: string }; Returns: boolean }

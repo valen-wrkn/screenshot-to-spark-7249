@@ -41,6 +41,9 @@ use the editor.
 - Defer router and query work from Auth identity callbacks until the next task; this lets magic-link initialization finish before route guards and bearer attachment read the session.
 - Keep feedback AI behind authenticated server functions with database-validated effective-person edit permissions; never persist source transcripts, and add reviewed summaries to the existing conversation draft so generation cannot save or share feedback.
 - Generate AI Gateway declarations into `.lovable/ai-gateway` and include the augmentation in TypeScript configuration; this keeps generated declarations intact without relaxing the project's strict source lint rules.
+- Store Bet plans, events and audit separately from shareable feedback; use an authenticated atomic database action with explicit effective-role checks and read-only RLS-scoped queries so no partial lifecycle writes or self-disclosure can occur.
+- Derive Bet deadlines and reminders from event dates; the test clock is a single client-safe flag, applies only to superadmin views and never triggers external sends.
+- Keep calendar event identifiers stable and increment the Bet sequence on changes; updates and cancellations can then replace previously imported invitations without disclosing development details.
 
 ## Linting
 

@@ -6,8 +6,16 @@ import { snapshotOptions } from "./queries";
 import { saveSkillsAction } from "./data.functions";
 import type { SaveAction, SkillsSnapshot } from "./contracts";
 import type { Person, Skill } from "./model";
+import type { Bet, BetAction } from "./bets-model";
+import { BET_TEST_MODE_ENABLED } from "./bets-model";
+import { saveBetAction } from "./bets.functions";
 
 interface SkillsContextValue {
+  bets: Array<Bet>;
+  saveBet: (action: BetAction) => Promise<string | null>;
+  today: string;
+  testToday: string;
+  setTestToday: (value: string) => void;
   people: Array<Person>;
   skills: Array<Skill>;
   viewer: Person;
@@ -39,6 +47,8 @@ export function SkillsProvider({
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
   const persist = useServerFn(saveSkillsAction);
+  const persistBet = useServerFn(saveBetAction);
+  const [testToday, setTestToday] = useState("");
   const [notice, notify] = useState("");
   const people = data.people.map((person) => ({
     ...person,
@@ -91,9 +101,37 @@ export function SkillsProvider({
       "Permiso de talento actualizado.",
     );
   }
+  async function saveBet(action: BetAction): Promise<string | null> {
+    if (saving) {
+      return null;
+    }
+    setSaving(true);
+    try {
+      const id = await persistBet({ data: { viewerId: simulation, action } });
+      await queryClient.invalidateQueries({ queryKey: ["skills", userId] });
+      notify("Bet actualizado.");
+      return id;
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo guardar.");
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <SkillsContext
       value={{
+        bets: data.bets,
+        saveBet,
+        today:
+          BET_TEST_MODE_ENABLED &&
+          viewer.role === "superadmin" &&
+          data.actor.role === "superadmin" &&
+          testToday !== ""
+            ? testToday
+            : new Date().toISOString().slice(0, 10),
+        testToday,
+        setTestToday,
         people,
         skills: data.skills,
         actor: data.actor,

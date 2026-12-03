@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { TalentPage } from "@/features/skills/talent";
 
 export const Route = createFileRoute("/_authenticated/bets")({
   head: () => ({
@@ -22,5 +21,5 @@ export const Route = createFileRoute("/_authenticated/bets")({
   component: Page,
 });
 function Page(): ReactElement {
-  return <TalentPage kind="bet" />;
+  return <Outlet />;
 }

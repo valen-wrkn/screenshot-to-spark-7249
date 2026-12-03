@@ -1,0 +1,297 @@
+import { z } from "zod";
+import type { Person, Ratings } from "./model";
+
+// One switch disables the simulated clock before real data is used.
+export const BET_TEST_MODE_ENABLED = true;
+const key = z.enum(["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"]);
+const rating = z.enum(["BE", "ME", "EE"]);
+export const betGoals = z
+  .array(z.object({ skill: key, objetivo: z.string().trim().min(1).max(3000) }))
+  .min(1)
+  .max(7);
+export const betRatings = z.partialRecord(key, rating);
+export const betProgress = z.partialRecord(
+  key,
+  z.object({
+    avance: z.enum(["Avanza", "Sin cambios", "Retrocede"]),
+    evidencia: z.string().trim().min(1).max(5000),
+  }),
+);
+const planFields = {
+  start: z.iso.date(),
+  duration: z.number().int().min(1).max(730),
+  leaderId: z.string().min(1),
+  peopleId: z.string().min(1),
+  goals: betGoals,
+  plan: z.string().trim().min(1).max(10_000),
+  agreements: z.string().max(10_000),
+};
+export const betAction = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("open"), personId: z.string().min(1), ...planFields }),
+  z.object({ kind: z.literal("plan"), betId: z.uuid(), ...planFields }),
+  z.object({
+    kind: z.literal("checkpoint"),
+    betId: z.uuid(),
+    eventId: z.uuid(),
+    date: z.iso.date(),
+    progress: betProgress,
+    ratings: betRatings,
+    comments: z.string().max(10_000),
+    nextSteps: z.string().max(10_000),
+  }),
+  z.object({
+    kind: z.literal("close"),
+    betId: z.uuid(),
+    date: z.iso.date(),
+    reason: z.string().trim().min(1).max(10_000),
+    outcome: z.enum(["superado", "extender", "no_superado", "cancelado"]),
+    extension: z.union([z.literal(30), z.literal(60), z.literal(90)]),
+  }),
+]);
+export const betMutation = z.object({ viewerId: z.string().nullable(), action: betAction });
+export type BetAction = z.infer<typeof betAction>;
+export type BetGoal = z.infer<typeof betGoals>[number];
+export type BetProgress = z.infer<typeof betProgress>;
+export interface BetEvent {
+  id: string;
+  betId: string;
+  kind: "checkin" | "revision" | "decision";
+  day: number;
+  date: string;
+  cancelled: boolean;
+  recorded: string | null;
+  progress: BetProgress;
+  ratings: Ratings;
+  comments: string;
+  nextSteps: string;
+  author: string | null;
+}
+export interface BetAudit {
+  id: string;
+  betId: string;
+  actor: string | null;
+  effective: string | null;
+  action: string;
+  date: string;
+  details: string;
+}
+export interface Bet {
+  contacts: { leader: BetContact; people: BetContact };
+  id: string;
+  personId: string;
+  start: string;
+  duration: number;
+  decision: string;
+  leaderId: string;
+  peopleId: string;
+  goals: Array<BetGoal>;
+  initial: Ratings;
+  plan: string;
+  agreements: string;
+  status: "seguimiento" | "cerrado";
+  outcome: "superado" | "no_superado" | "cancelado" | null;
+  reason: string | null;
+  closed: string | null;
+  version: number;
+  updated: string;
+  events: Array<BetEvent>;
+  audit: Array<BetAudit>;
+}
+export interface BetContact { id: string; name: string; email: string }
+export const betContacts = z.record(z.string(), z.object({ leader: z.object({ id: z.string(), name: z.string(), email: z.email() }), people: z.object({ id: z.string(), name: z.string(), email: z.email() }) }));
+interface BetSuggestion { outcome: "superado" | "no_superado" | "extender"; reason: string }
+export const outcomeNames = {
+  superado: "Superado",
+  extender: "Extender",
+  no_superado: "No superado",
+  cancelado: "Cancelar Bet",
+};
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+export function elapsedDays(start: string, today: string): number {
+  return Math.max(0, Math.floor((Date.parse(today) - Date.parse(start)) / 86_400_000));
+}
+export function betSchedule(
+  start: string,
+  duration = 90,
+): Array<{ day: number; date: string; kind: BetEvent["kind"] }> {
+  return [
+    ...[14, 28, 45, 56, 70, 84]
+      .flatMap(
+        (day) => day < duration ? [({
+            day,
+            date: addDays(start, day),
+            kind: day === 45 ? "revision" : "checkin",
+          }) satisfies { day: number; date: string; kind: BetEvent["kind"] }] : [],
+      ),
+    { day: duration, date: addDays(start, duration), kind: "decision" },
+  ];
+}
+export function currentBetRatings(bet: Bet): Ratings {
+  const current = { ...bet.initial };
+  for (const event of bet.events
+    .filter((item) => item.recorded !== null)
+    .toSorted((a, b) => (a.recorded ?? "").localeCompare(b.recorded ?? "") || a.day - b.day)) {
+    Object.assign(current, event.ratings);
+  }
+  return current;
+}
+export function suggestOutcome(
+  bet: Bet,
+  external: Ratings,
+  today: string,
+): BetSuggestion {
+  const current = currentBetRatings(bet);
+  const complete = bet.goals.every(
+    (goal) => current[goal.skill] === "ME" || current[goal.skill] === "EE",
+  );
+  const newBE = Object.entries(external).some(
+    ([skill, value]) =>
+      value === "BE" &&
+      bet.initial[parseSkill(skill)] !== "BE" &&
+      !bet.goals.some((goal) => goal.skill === skill),
+  );
+  if (complete && !newBE) {
+    return {
+      outcome: "superado",
+      reason:
+        "Todos los skills del plan están en ME o EE y no hay BE nuevos en la evaluación disponible.",
+    };
+  }
+  if (today >= bet.decision && bet.goals.some((goal) => current[goal.skill] === "BE")) {
+    return {
+      outcome: "no_superado",
+      reason: "Llegó la fecha de decisión y queda al menos un skill del plan en BE.",
+    };
+  }
+  return {
+    outcome: "extender",
+    reason: newBE
+      ? "Hay un BE nuevo fuera del plan; falta consolidar la mejora."
+      : "Todavía no se cumplen todas las condiciones para superar el plan.",
+  };
+}
+function parseSkill(value: string): z.infer<typeof key> {
+  return key.parse(value);
+}
+export function pendingEvents(bet: Bet): Array<BetEvent> {
+  return bet.status === "cerrado"
+    ? []
+    : bet.events
+        .filter((event) => !event.cancelled && event.recorded === null)
+        .toSorted((a, b) => a.date.localeCompare(b.date));
+}
+export function isOverdue(event: BetEvent, today: string): boolean {
+  return !event.cancelled && event.recorded === null && event.date < today;
+}
+export function isDueDecision(bet: Bet, today: string): boolean {
+  return bet.status === "seguimiento" && today >= addDays(bet.decision, -10);
+}
+export function canReadBet(
+  viewer: Person,
+  actualId: string,
+  person: Person,
+  enabled: ReadonlyArray<string>,
+  teamIds: ReadonlyArray<string>,
+): boolean {
+  return (
+    person.id !== viewer.id &&
+    person.id !== actualId &&
+    (viewer.role === "superadmin" ||
+      (viewer.role === "lider" && enabled.includes(viewer.id) && teamIds.includes(person.id)))
+  );
+}
+function escapeIcs(value: string): string {
+  return value
+    .replaceAll("\\", String.raw`\\`)
+    .replaceAll("\r", "")
+    .replaceAll("\n", String.raw`\n`)
+    .replaceAll(",", String.raw`\,`)
+    .replaceAll(";", String.raw`\;`);
+}
+function foldIcs(line: string): string {
+  const parts: Array<string> = [];
+  let part = "";
+  let bytes = 0;
+  for (const char of line) {
+    const size = new TextEncoder().encode(char).length;
+    if (bytes + size > 73) {
+      parts.push(part);
+      part = " ";
+      bytes = 1;
+    }
+    part += char;
+    bytes += size;
+  }
+  parts.push(part);
+  return parts.join("\r\n");
+}
+export function calendarForBet(bet: Bet, person: BetContact, leader: BetContact, people: BetContact): string {
+  if (
+    person.id === leader.id ||
+    person.id === people.id ||
+    person.email.toLowerCase() === leader.email.toLowerCase() ||
+    person.email.toLowerCase() === people.email.toLowerCase()
+  ) {
+    throw new Error("La persona evaluada no puede ser invitada.");
+  }
+  const cancelled = bet.status === "cerrado";
+  const stamp = new Date(bet.updated).toISOString().replaceAll(/[-:]/gu, "").replace(/\.\d+/u, "");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Piramide de Skills//Desarrollo//ES",
+    `METHOD:${cancelled ? "CANCEL" : "REQUEST"}`,
+    "CALSCALE:GREGORIAN",
+  ];
+  for (const event of bet.events) {
+    const date = event.date.replaceAll("-", "");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${event.id}@piramide-skills`,
+      `DTSTAMP:${stamp}`,
+      `SEQUENCE:${bet.version}`,
+      `DTSTART:${date}T130000Z`,
+      `DTEND:${date}T133000Z`,
+      `SUMMARY:${escapeIcs(`Check-in de desarrollo · ${person.name}`)}`,
+      `ORGANIZER;CN=${escapeIcs(people.name)}:mailto:${people.email}`,
+      `STATUS:${cancelled || event.cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    );
+    for (const recipient of new Map([
+      [leader.id, leader],
+      [people.id, people],
+    ]).values()) {
+      lines.push(`ATTENDEE;RSVP=TRUE:mailto:${recipient.email}`);
+    }
+    if (!cancelled && !event.cancelled) {
+      lines.push(
+        "BEGIN:VALARM",
+        "TRIGGER:-P1D",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Check-in de desarrollo",
+        "END:VALARM",
+      );
+    }
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map((line) => foldIcs(line)).join("\r\n") + "\r\n";
+}
+export function downloadBetCalendar(
+  bet: Bet,
+  person: BetContact,
+  leader: BetContact,
+  people: BetContact,
+): void {
+  const url = URL.createObjectURL(
+    new Blob([calendarForBet(bet, person, leader, people)], {
+      type: "text/calendar;charset=utf-8",
+    }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `desarrollo-${person.id}-${bet.status === "cerrado" ? "cancelacion" : "agenda"}.ics`;
+  link.click();
+  URL.revokeObjectURL(url);
+}

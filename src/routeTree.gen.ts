@@ -19,6 +19,8 @@ import { Route as AuthenticatedPersonasRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedRecordatoriosRouteImport } from './routes/_authenticated/recordatorios'
 import { Route as AuthenticatedTopTalentRouteImport } from './routes/_authenticated/top-talent'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as AuthenticatedBetsIndexRouteImport } from './routes/_authenticated/bets.index'
+import { Route as AuthenticatedBetsIdRouteImport } from './routes/_authenticated/bets.$id'
 import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authenticated/personas.index'
 import { Route as AuthenticatedPersonasIdRouteImport } from './routes/_authenticated/personas.$id'
 
@@ -73,6 +75,16 @@ const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBetsIndexRoute = AuthenticatedBetsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedBetsRoute,
+} as any)
+const AuthenticatedBetsIdRoute = AuthenticatedBetsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedBetsRoute,
+} as any)
 const AuthenticatedPersonasIndexRoute =
   AuthenticatedPersonasIndexRouteImport.update({
     id: '/',
@@ -88,33 +100,36 @@ const AuthenticatedPersonasIdRoute = AuthenticatedPersonasIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
-  '/bets': typeof AuthenticatedBetsRoute
+  '/bets': typeof AuthenticatedBetsRouteWithChildren
   '/ciclo': typeof AuthenticatedCicloRoute
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/personas': typeof AuthenticatedPersonasRouteWithChildren
   '/recordatorios': typeof AuthenticatedRecordatoriosRoute
   '/top-talent': typeof AuthenticatedTopTalentRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/bets/$id': typeof AuthenticatedBetsIdRoute
   '/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/bets/': typeof AuthenticatedBetsIndexRoute
   '/personas/': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
-  '/bets': typeof AuthenticatedBetsRoute
   '/ciclo': typeof AuthenticatedCicloRoute
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/recordatorios': typeof AuthenticatedRecordatoriosRoute
   '/top-talent': typeof AuthenticatedTopTalentRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
+  '/bets/$id': typeof AuthenticatedBetsIdRoute
   '/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/bets': typeof AuthenticatedBetsIndexRoute
   '/personas': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/_authenticated/bets': typeof AuthenticatedBetsRoute
+  '/_authenticated/bets': typeof AuthenticatedBetsRouteWithChildren
   '/_authenticated/ciclo': typeof AuthenticatedCicloRoute
   '/_authenticated/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/_authenticated/personas': typeof AuthenticatedPersonasRouteWithChildren
@@ -122,7 +137,9 @@ export interface FileRoutesById {
   '/_authenticated/top-talent': typeof AuthenticatedTopTalentRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/bets/$id': typeof AuthenticatedBetsIdRoute
   '/_authenticated/personas/$id': typeof AuthenticatedPersonasIdRoute
+  '/_authenticated/bets/': typeof AuthenticatedBetsIndexRoute
   '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
 }
 export interface FileRouteTypes {
@@ -137,19 +154,22 @@ export interface FileRouteTypes {
     | '/recordatorios'
     | '/top-talent'
     | '/usuarios'
+    | '/bets/$id'
     | '/personas/$id'
+    | '/bets/'
     | '/personas/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
-    | '/bets'
     | '/ciclo'
     | '/mi-evaluacion'
     | '/recordatorios'
     | '/top-talent'
     | '/usuarios'
     | '/'
+    | '/bets/$id'
     | '/personas/$id'
+    | '/bets'
     | '/personas'
   id:
     | '__root__'
@@ -163,7 +183,9 @@ export interface FileRouteTypes {
     | '/_authenticated/top-talent'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
+    | '/_authenticated/bets/$id'
     | '/_authenticated/personas/$id'
+    | '/_authenticated/bets/'
     | '/_authenticated/personas/'
   fileRoutesById: FileRoutesById
 }
@@ -244,6 +266,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/bets/': {
+      id: '/_authenticated/bets/'
+      path: '/'
+      fullPath: '/bets/'
+      preLoaderRoute: typeof AuthenticatedBetsIndexRouteImport
+      parentRoute: typeof AuthenticatedBetsRoute
+    }
+    '/_authenticated/bets/$id': {
+      id: '/_authenticated/bets/$id'
+      path: '/$id'
+      fullPath: '/bets/$id'
+      preLoaderRoute: typeof AuthenticatedBetsIdRouteImport
+      parentRoute: typeof AuthenticatedBetsRoute
+    }
     '/_authenticated/personas/': {
       id: '/_authenticated/personas/'
       path: '/'
@@ -261,6 +297,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedBetsRouteChildren {
+  AuthenticatedBetsIdRoute: typeof AuthenticatedBetsIdRoute
+  AuthenticatedBetsIndexRoute: typeof AuthenticatedBetsIndexRoute
+}
+
+const AuthenticatedBetsRouteChildren: AuthenticatedBetsRouteChildren = {
+  AuthenticatedBetsIdRoute: AuthenticatedBetsIdRoute,
+  AuthenticatedBetsIndexRoute: AuthenticatedBetsIndexRoute,
+}
+
+const AuthenticatedBetsRouteWithChildren =
+  AuthenticatedBetsRoute._addFileChildren(AuthenticatedBetsRouteChildren)
+
 interface AuthenticatedPersonasRouteChildren {
   AuthenticatedPersonasIdRoute: typeof AuthenticatedPersonasIdRoute
   AuthenticatedPersonasIndexRoute: typeof AuthenticatedPersonasIndexRoute
@@ -277,7 +326,7 @@ const AuthenticatedPersonasRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedBetsRoute: typeof AuthenticatedBetsRoute
+  AuthenticatedBetsRoute: typeof AuthenticatedBetsRouteWithChildren
   AuthenticatedCicloRoute: typeof AuthenticatedCicloRoute
   AuthenticatedMiEvaluacionRoute: typeof AuthenticatedMiEvaluacionRoute
   AuthenticatedPersonasRoute: typeof AuthenticatedPersonasRouteWithChildren
@@ -288,7 +337,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedBetsRoute: AuthenticatedBetsRoute,
+  AuthenticatedBetsRoute: AuthenticatedBetsRouteWithChildren,
   AuthenticatedCicloRoute: AuthenticatedCicloRoute,
   AuthenticatedMiEvaluacionRoute: AuthenticatedMiEvaluacionRoute,
   AuthenticatedPersonasRoute: AuthenticatedPersonasRouteWithChildren,

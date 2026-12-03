@@ -4,6 +4,8 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
+import { betGoals, betRatings, betProgress } from "./bets-model";
+import type { Bet } from "./bets-model";
 
 type Client = SupabaseClient<Database>;
 
@@ -74,6 +76,9 @@ export async function readSnapshot(
     talent,
     actorRow,
     actorRole,
+    bets,
+    betEvents,
+    betAudit,
   ] = await Promise.all([
     client.from("personas").select("*").order("created_at").order("id"),
     client.from("user_roles").select("*"),
@@ -84,6 +89,9 @@ export async function readSnapshot(
     client.from("estado_talento").select("*"),
     base.from("personas").select("*").eq("user_id", userId).maybeSingle(),
     base.from("user_roles").select("*").eq("user_id", userId).maybeSingle(),
+    client.from("bets").select("*").order("inicio", { ascending: false }),
+    client.from("bet_eventos").select("*"),
+    client.from("bet_auditoria").select("*").order("created_at"),
   ]);
   const results = [
     persons,
@@ -95,6 +103,9 @@ export async function readSnapshot(
     talent,
     actorRow,
     actorRole,
+    bets,
+    betEvents,
+    betAudit,
   ];
   if (results.some((result) => result.error !== null)) {
     throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
@@ -180,6 +191,72 @@ export async function readSnapshot(
     };
   });
   return {
+    bets: (bets.data ?? []).map((row): Bet => {
+      if (
+        (row.estado !== "seguimiento" && row.estado !== "cerrado") ||
+        (row.resultado !== null &&
+          row.resultado !== "superado" &&
+          row.resultado !== "no_superado" &&
+          row.resultado !== "cancelado")
+      ) {
+        throw new Error("Estado de Bet inválido.");
+      }
+      return {
+        id: row.id,
+        personId: row.persona_id,
+        start: row.inicio,
+        duration: row.duracion,
+        decision: row.decision_fecha,
+        leaderId: row.lider_id,
+        peopleId: row.people_id,
+        goals: betGoals.parse(row.objetivos),
+        initial: betRatings.parse(row.iniciales),
+        plan: row.plan,
+        agreements: row.acuerdos,
+        status: row.estado,
+        outcome: row.resultado,
+        reason: row.motivo,
+        closed: row.cierre_fecha,
+        version: row.version,
+        updated: row.updated_at,
+        events: (betEvents.data ?? [])
+          .filter((event) => event.bet_id === row.id)
+          .map((event) => {
+            if (
+              event.tipo !== "checkin" &&
+              event.tipo !== "revision" &&
+              event.tipo !== "decision"
+            ) {
+              throw new Error("Evento de Bet inválido.");
+            }
+            return {
+              id: event.id,
+              betId: event.bet_id,
+              kind: event.tipo,
+              day: event.dia,
+              date: event.fecha,
+              cancelled: event.cancelado,
+              recorded: event.registro_fecha,
+              progress: betProgress.parse(event.avances),
+              ratings: betRatings.parse(event.calificaciones),
+              comments: event.comentarios,
+              nextSteps: event.proximos_pasos,
+              author: event.registrado_por,
+            };
+          }),
+        audit: (betAudit.data ?? [])
+          .filter((entry) => entry.bet_id === row.id)
+          .map((entry) => ({
+            id: entry.id,
+            betId: entry.bet_id,
+            actor: entry.actor_id,
+            effective: entry.persona_efectiva,
+            action: entry.accion,
+            date: entry.created_at,
+            details: JSON.stringify(entry.detalle),
+          })),
+      };
+    }),
     people,
     skills: mappedSkills,
     actor,
