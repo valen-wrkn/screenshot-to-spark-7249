@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { Layers3, Mail, ArrowRight, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,18 +11,20 @@ export function AuthPage(): ReactElement {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     let active = true;
     const failedLink = hasFailedAuthLink(window.location.hash, window.location.search);
     const check = async (): Promise<void> => {
       try {
+        await consumeAuthLink(window.location.hash, window.location.search);
         const result = await supabase.auth.getUser();
         if (!active) {
           return;
         }
         if (result.data.user !== null) {
-          await navigate({ to: "/" });
+          setSignedIn(true);
+          window.location.replace("/");
           return;
         }
         if (failedLink) {
@@ -42,7 +43,7 @@ export function AuthPage(): ReactElement {
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, []);
   async function send(): Promise<void> {
     setBusy(true);
     setError("");
@@ -75,7 +76,19 @@ export function AuthPage(): ReactElement {
             ? "Revisá tu email para continuar."
             : "Ingresá a tu evaluación y a las conversaciones de tu equipo."}
         </p>
-        {sent ? (
+        {signedIn ? (
+          <div role="status" className="space-y-5">
+            <p>Ya ingresaste. Te estamos llevando a la plataforma…</p>
+            <Button
+              onClick={() => {
+                window.location.replace("/");
+              }}
+            >
+              Entrar a la plataforma
+              <ArrowRight />
+            </Button>
+          </div>
+        ) : sent ? (
           <div role="status" className="space-y-5">
             <Mail className="text-primary" />
             <p>
@@ -142,6 +155,22 @@ export function AuthPage(): ReactElement {
       </div>
     </main>
   );
+}
+
+async function consumeAuthLink(hash: string, search: string): Promise<void> {
+  const fragment = new URLSearchParams(hash.replace(/^#/u, ""));
+  const accessToken = fragment.get("access_token");
+  const refreshToken = fragment.get("refresh_token");
+  if (accessToken !== null && refreshToken !== null) {
+    await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    window.history.replaceState(null, "", window.location.pathname);
+    return;
+  }
+  const code = new URLSearchParams(search).get("code");
+  if (code !== null) {
+    await supabase.auth.exchangeCodeForSession(code);
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 }
 
 export function SignOutButton(): ReactElement {
