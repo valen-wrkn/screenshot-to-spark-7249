@@ -19,3 +19,4 @@
 - [ ] Add calendar creation/update/cancellation, app reminders, simulated Slack and superadmin-only test date.
 - [ ] Seed Joaquín's active Bet, Hernán as candidate and one closed example; verify database permissions and lifecycle tests.
 - [ ] Enable scheduled email reminders (blocked: awaiting user's choice of email service and configuration).
+- [ ] Include Slack reminder previews; clarify real delivery if requested (connection remains simulated in the uploaded brief).
