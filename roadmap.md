@@ -23,4 +23,4 @@
 - [ ] Verify Bet screens inside a signed-in session (blocked: external backend cannot mint an agent session; requires the user's login).
 - [ ] Next (user's order): user tests the full Bet flow with her current login.
 - [ ] Then: Prompt 3 bulk CSV data load for superadmin.
-- [ ] After that (deferred by user): add two more superadmin emails and a faster sign-in method.
+- [ ] After that (deferred by user): add two more superadmin emails and Google sign-in (user chose Google; needs Google provider configured in Supabase).
