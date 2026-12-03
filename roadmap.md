@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Change Ana Duarte's superadmin email to valentina@workana.com and verify the magic-link request.
+- [x] Change Ana Duarte's superadmin email to valentina@workana.com and verify the magic-link request.
 - [x] Confirm Ana's person and login emails match the requested address; verify existing successful email/login logs and acceptance of a new link request; test expired-link recovery and deferred identity transitions.
 - [x] Implement the nine Prompt 1 screens using the uploaded fictional CSV data.
 - [x] Implement role simulation, team scope, visibility and evaluation workflow rules.
