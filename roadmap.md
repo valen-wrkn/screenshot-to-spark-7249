@@ -15,3 +15,7 @@
 - [x] Verify signed-out desktop/mobile routes, email-provider settings, data counts and 24 automated tests; report table policies and test-user access.
 - [ ] Verify authenticated reads, writes and simulation end-to-end (blocked: external backend does not support agent session minting; requires the user's real login).
 - [x] Verify the latest magic link reaches the user's inbox and opens the authenticated app after the callback correction (user confirmed successful login).
+- [ ] Diagnose and implement confidential Bet lifecycle: opening, plans, checkpoints, review, closing/extension, history and audit.
+- [ ] Add calendar creation/update/cancellation, app reminders, simulated Slack and superadmin-only test date.
+- [ ] Seed Joaquín's active Bet, Hernán as candidate and one closed example; verify database permissions and lifecycle tests.
+- [ ] Enable scheduled email reminders (blocked: awaiting user's choice of email service and configuration).
