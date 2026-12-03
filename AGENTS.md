@@ -39,6 +39,8 @@ use the editor.
 - Store security-definer RLS helpers in the unexposed `skills_private` schema with public invoker wrappers; this avoids recursive RLS without exposing privileged functions as public API endpoints.
 - Preserve existing request middleware and attach browser bearer tokens in function middleware; register one root auth subscriber for identity events and clear private query data on sign-out to prevent cross-account cache leaks.
 - Defer router and query work from Auth identity callbacks until the next task; this lets magic-link initialization finish before route guards and bearer attachment read the session.
+- Keep feedback AI behind authenticated server functions with database-validated effective-person edit permissions; never persist source transcripts, and add reviewed summaries to the existing conversation draft so generation cannot save or share feedback.
+- Generate AI Gateway declarations into `.lovable/ai-gateway` and include the augmentation in TypeScript configuration; this keeps generated declarations intact without relaxing the project's strict source lint rules.
 
 ## Linting
 

@@ -1,4 +1,8 @@
 # Roadmap
+- [x] Add transcript upload/paste and AI conclusions, highlights and agreements to the feedback conversation, with review before saving.
+- [x] Resolve Fathom source choice: upload or paste exported transcripts, without connecting Fathom accounts.
+- [x] Verify feedback authorization rules, real AI generation, isolated review/apply interactions and mobile layout; lint passed and all 38 tests passed.
+- [ ] Verify AI feedback generation, saved readback and simulation inside an authenticated conversation (blocked: external backend cannot mint an agent session; requires the user's real login).
 - [x] Change Ana Duarte's superadmin email to valentina@workana.com and verify the magic-link request.
 - [x] Confirm Ana's person and login emails match the requested address; verify existing successful email/login logs and acceptance of a new link request; test expired-link recovery and deferred identity transitions.
 - [x] Implement the nine Prompt 1 screens using the uploaded fictional CSV data.
@@ -10,4 +14,4 @@
 - [x] Link the supplied real email to Ana Duarte for superadmin magic-link access.
 - [x] Verify signed-out desktop/mobile routes, email-provider settings, data counts and 24 automated tests; report table policies and test-user access.
 - [ ] Verify authenticated reads, writes and simulation end-to-end (blocked: external backend does not support agent session minting; requires the user's real login).
-- [ ] Verify the latest magic link reaches the user's inbox and opens the authenticated app after the callback correction (blocked: requires the user to open the newest email; agent cannot mint an external-backend session).
+- [x] Verify the latest magic link reaches the user's inbox and opens the authenticated app after the callback correction (user confirmed successful login).

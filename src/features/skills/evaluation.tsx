@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   Check,
@@ -39,6 +40,9 @@ import {
 } from "./model";
 import type { Person, Skill, Rating } from "./model";
 import { Avatar, CycleStepper, PageTitle, RatingBadge, Restricted, TalentBadge } from "./shared";
+import { FeedbackAssistant } from "./feedback-assistant";
+import { analyzeFeedback } from "./feedback-ai.functions";
+import { appendFeedbackSummary } from "./feedback-ai";
 
 export function RatingChooser({
   skill,
@@ -207,7 +211,8 @@ export function Comparison({ person }: { person: Person }): ReactElement {
 }
 
 function ConversationForm({ person }: { person: Person }): ReactElement {
-  const { savePerson, saving } = useSkills();
+  const { savePerson, saving, actor, viewerId } = useSkills();
+  const analyze = useServerFn(analyzeFeedback);
   const [draft, setDraft] = useState(person.conversation);
   const [dirty, setDirty] = useState(false);
   const [confirmShare, setConfirmShare] = useState(false);
@@ -262,6 +267,28 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
           void save();
         }}
       >
+        <FeedbackAssistant
+          disabled={saving || !person.active}
+          analyze={(transcript) =>
+            analyze({
+              data: {
+                personId: person.id,
+                viewerId: viewerId === actor.id ? null : viewerId,
+                transcript,
+                consent: true,
+              },
+            })
+          }
+          apply={(summary) => {
+            const combined = appendFeedbackSummary(draft.notes, draft.agreements, summary);
+            if (combined.notes.length > 10_000 || combined.agreements.length > 10_000) {
+              return false;
+            }
+            setDraft({ ...draft, ...combined });
+            setDirty(true);
+            return true;
+          }}
+        />
         <div>
           <label className="form-label" htmlFor="conversation-date">
             Fecha de la conversación
@@ -284,6 +311,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
           <Textarea
             id="conversation-notes"
             required
+            maxLength={10_000}
             placeholder="¿Qué conversaron? Registrá los puntos principales."
             value={draft.notes}
             onChange={(event) => {
@@ -298,6 +326,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
           </label>
           <Textarea
             id="conversation-agreements"
+            maxLength={10_000}
             placeholder="Objetivos, responsables y fechas de seguimiento."
             value={draft.agreements}
             onChange={(event) => {
