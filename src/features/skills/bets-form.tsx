@@ -23,7 +23,7 @@ import {
 import { useSkills } from "./context";
 import { skillsFor, teamFor } from "./model";
 import type { Person } from "./model";
-import { betTypeDuration, betTypeHelp, betTypeNames, betTypeOptions, planProblem } from "./bets-model";
+import { betDurationProblem, betTypeDuration, betTypeHelp, betTypeNames, betTypeOptions, planProblem } from "./bets-model";
 import type { Bet, BetGoal, BetHardGoal, BetType } from "./bets-model";
 
 export function PersonSelector({
@@ -99,7 +99,7 @@ function BetPlanForm({
       setError("Completá el plan y los responsables.");
       return;
     }
-    const problem = planProblem(type, goals, hardGoals);
+    const problem = betDurationProblem(type, duration) || planProblem(type, goals, hardGoals);
     if (problem !== "") {
       setError(problem);
       return;
@@ -132,8 +132,10 @@ function BetPlanForm({
             const next = betTypeOptions.find((option) => option === value);
             if (next !== undefined) {
               setType(next);
-              if (bet === undefined) {
+              if (bet === undefined || next === "crecimiento") {
                 setDuration(betTypeDuration[next]);
+              } else if (next === "underperformance") {
+                setDuration(Math.min(duration, 90));
               }
             }
           }}
@@ -313,7 +315,8 @@ function BetPlanForm({
             aria-label="Duración en días"
             type="number"
             min={1}
-            max={730}
+            max={type === "contratacion" ? 730 : 90}
+            readOnly={type === "crecimiento"}
             required
             value={duration}
             onChange={(event) => {

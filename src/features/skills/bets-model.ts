@@ -37,8 +37,14 @@ const planFields = {
   agreements: z.string().max(10_000),
 };
 export const betAction = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("open"), personId: z.string().min(1), ...planFields }),
-  z.object({ kind: z.literal("plan"), betId: z.uuid(), ...planFields }),
+  z.object({ kind: z.literal("open"), personId: z.string().min(1), ...planFields }).refine(
+    (value) => betDurationProblem(value.type, value.duration) === "",
+    { message: "Duración inválida para el tipo de Bet", path: ["duration"] },
+  ),
+  z.object({ kind: z.literal("plan"), betId: z.uuid(), ...planFields }).refine(
+    (value) => betDurationProblem(value.type, value.duration) === "",
+    { message: "Duración inválida para el tipo de Bet", path: ["duration"] },
+  ),
   z.object({
     kind: z.literal("checkpoint"),
     betId: z.uuid(),
@@ -80,9 +86,21 @@ export const betTypeHelp: Readonly<Record<BetType, string>> = {
 };
 export const betTypeDuration: Readonly<Record<BetType, number>> = {
   underperformance: 90,
-  crecimiento: 180,
+  crecimiento: 90,
   contratacion: 90,
 };
+export function betDurationProblem(type: BetType, duration: number): string {
+  if (!Number.isInteger(duration) || duration < 1 || duration > 730) {
+    return "Ingresá una duración válida.";
+  }
+  if (type === "underperformance" && duration > 90) {
+    return "Underperformance tiene un máximo de 90 días.";
+  }
+  if (type === "crecimiento" && duration !== 90) {
+    return "Crecimiento dura 90 días para revisar el avance cada Q.";
+  }
+  return "";
+}
 export function planProblem(
   type: BetType,
   goals: ReadonlyArray<BetGoal>,

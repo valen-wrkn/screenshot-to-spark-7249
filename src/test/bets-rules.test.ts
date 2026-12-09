@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   betAction,
+  betDurationProblem,
+  betTypeDuration,
   betSchedule,
   calendarForBet,
   canReadBet,
@@ -67,6 +69,17 @@ function fixture(): Bet {
   };
 }
 describe("Bet lifecycle rules", () => {
+  it("limits underperformance to a maximum of 90 days", () => {
+    expect(betDurationProblem("underperformance", 90)).toBe("");
+    expect(betDurationProblem("underperformance", 30)).toBe("");
+    expect(betDurationProblem("underperformance", 91)).not.toBe("");
+  });
+  it("sets growth to exactly 90 days for quarterly review", () => {
+    expect(betTypeDuration.crecimiento).toBe(90);
+    expect(betDurationProblem("crecimiento", 90)).toBe("");
+    expect(betDurationProblem("crecimiento", 89)).not.toBe("");
+    expect(betDurationProblem("crecimiento", 180)).not.toBe("");
+  });
   it("schedules check-ins at days 14,28,56,70,84, review 45 and decision 90", () => {
     const schedule = betSchedule("2026-11-02");
     expect(schedule.filter((item) => item.kind === "checkin").map((item) => item.day)).toEqual([

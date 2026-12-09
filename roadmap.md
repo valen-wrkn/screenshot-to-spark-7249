@@ -34,3 +34,5 @@
 - [x] Bet types (underperformance, growth, new hire) with weighted hard role goals and four-weekly check-ins after day 84; rules tested, opening one not seen in a superadmin session.
 - [x] Fictional test person «Prueba Finance» reporting to Matías Brenta.
 - [x] Matías Brenta: password account (no email) and team Bet visibility; verified signed in as him.
+
+- [x] Set underperformance maximum to 90 days and growth duration to 90 days for quarterly review; enforced in forms, action validation and database; 30 Bet tests and lint passed.
