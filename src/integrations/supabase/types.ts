@@ -176,10 +176,12 @@ export type Database = {
           lider_id: string
           motivo: string | null
           objetivos: NonNullable<Json>
+          objetivos_rol: NonNullable<Json>
           people_id: string
           persona_id: string
           plan: string
           resultado: string | null
+          tipo: string
           updated_at: string
           version: number
         }
@@ -197,10 +199,12 @@ export type Database = {
           lider_id: string
           motivo?: string | null
           objetivos: NonNullable<Json>
+          objetivos_rol?: NonNullable<Json>
           people_id: string
           persona_id: string
           plan: string
           resultado?: string | null
+          tipo?: string
           updated_at?: string
           version?: number
         }
@@ -217,10 +221,12 @@ export type Database = {
           lider_id?: string
           motivo?: string | null
           objetivos?: NonNullable<Json>
+          objetivos_rol?: NonNullable<Json>
           people_id?: string
           persona_id?: string
           plan?: string
           resultado?: string | null
+          tipo?: string
           updated_at?: string
           version?: number
         }

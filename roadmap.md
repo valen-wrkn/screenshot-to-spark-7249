@@ -31,3 +31,6 @@
 - [ ] Later: Google sign-in (user chose Google; needs Google provider configured in Supabase).
 - [x] Load the 48 real people from planilla-personas_1.xlsx, replacing fictional data and accounts; Maico Perez added as third superadmin with a password account.
 - [x] Mark the 15 people flagged «bet» as Bets pending opening, shown under «Por abrir» on the Bets screen; verified signed in as Maico (14 listed, his own hidden).
+- [ ] Bet types (underperformance, growth, new hire) with weighted hard role goals and longer schedules.
+- [x] Fictional test person «Prueba Finance» reporting to Matías Brenta.
+- [ ] Create Matías Brenta's password account (no email) and enable his team Bet visibility.
