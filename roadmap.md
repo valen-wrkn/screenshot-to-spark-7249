@@ -24,5 +24,5 @@
 - [ ] Next (user's order): user tests the full Bet flow with her current login.
 - [ ] Then: Prompt 3 bulk CSV data load for superadmin.
 - [x] Pilot: add Tomás (tomas@workana.com) as superadmin, email + password sign-in with in-app password change, verified signed in as Tomás on Bets.
-- [ ] Publish the pilot and share the link (publish requested this turn).
+- [x] Publish requested for the pilot at https://screenshot-to-spark-7249.lovable.app.
 - [ ] Later: third superadmin email and Google sign-in (user chose Google; needs Google provider configured in Supabase).
