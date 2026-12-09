@@ -7,8 +7,16 @@ const key = z.enum(["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"]);
 const rating = z.enum(["BE", "ME", "EE"]);
 export const betGoals = z
   .array(z.object({ skill: key, objetivo: z.string().trim().min(1).max(3000) }))
-  .min(1)
   .max(7);
+export const betType = z.enum(["underperformance", "crecimiento", "contratacion"]);
+export const betHardGoals = z
+  .array(
+    z.object({
+      objetivo: z.string().trim().min(1).max(3000),
+      peso: z.number().int().min(1).max(100),
+    }),
+  )
+  .max(10);
 export const betRatings = z.partialRecord(key, rating);
 export const betProgress = z.partialRecord(
   key,
@@ -18,6 +26,8 @@ export const betProgress = z.partialRecord(
   }),
 );
 const planFields = {
+  type: betType,
+  hardGoals: betHardGoals,
   start: z.iso.date(),
   duration: z.number().int().min(1).max(730),
   leaderId: z.string().min(1),
@@ -51,6 +61,53 @@ export const betAction = z.discriminatedUnion("kind", [
 export const betMutation = z.object({ viewerId: z.string().nullable(), action: betAction });
 export type BetAction = z.infer<typeof betAction>;
 export type BetGoal = z.infer<typeof betGoals>[number];
+export type BetType = z.infer<typeof betType>;
+export type BetHardGoal = z.infer<typeof betHardGoals>[number];
+export const betTypeOptions: ReadonlyArray<BetType> = [
+  "underperformance",
+  "crecimiento",
+  "contratacion",
+];
+export const betTypeNames: Readonly<Record<BetType, string>> = {
+  underperformance: "Underperformance",
+  crecimiento: "Crecimiento",
+  contratacion: "Nueva contratación",
+};
+export const betTypeHelp: Readonly<Record<BetType, string>> = {
+  underperformance: "Gaps grandes en skills o no llega a los objetivos del rol.",
+  crecimiento: "Pasa a un rol de más impacto o alcance.",
+  contratacion: "Persona nueva que tiene que consolidarse en el rol.",
+};
+export const betTypeDuration: Readonly<Record<BetType, number>> = {
+  underperformance: 90,
+  crecimiento: 180,
+  contratacion: 90,
+};
+export function planProblem(
+  type: BetType,
+  goals: ReadonlyArray<BetGoal>,
+  hardGoals: ReadonlyArray<BetHardGoal>,
+): string {
+  if (goals.some((goal) => goal.objetivo.trim() === "")) {
+    return "Completá el objetivo de cada skill elegido.";
+  }
+  if (hardGoals.some((goal) => goal.objetivo.trim() === "")) {
+    return "Completá el texto de cada objetivo del rol.";
+  }
+  if (
+    hardGoals.length > 0 &&
+    hardGoals.reduce((total, goal) => total + goal.peso, 0) !== 100
+  ) {
+    return "Los pesos de los objetivos del rol tienen que sumar 100.";
+  }
+  if (type === "underperformance" && goals.length === 0) {
+    return "Un Bet de underperformance necesita al menos un skill en el plan.";
+  }
+  if (goals.length === 0 && hardGoals.length === 0) {
+    return "Cargá al menos un skill o un objetivo del rol.";
+  }
+  return "";
+}
 export type BetProgress = z.infer<typeof betProgress>;
 export interface BetEvent {
   id: string;
@@ -79,6 +136,8 @@ export interface Bet {
   contacts: { leader: BetContact; people: BetContact };
   id: string;
   personId: string;
+  type: BetType;
+  hardGoals: Array<BetHardGoal>;
   start: string;
   duration: number;
   decision: string;
@@ -129,8 +188,12 @@ export function betSchedule(
   start: string,
   duration = 90,
 ): Array<{ day: number; date: string; kind: BetEvent["kind"] }> {
+  const days = [14, 28, 45, 56, 70, 84];
+  for (let day = 112; day < duration; day += 28) {
+    days.push(day);
+  }
   return [
-    ...[14, 28, 45, 56, 70, 84].flatMap((day) =>
+    ...days.flatMap((day) =>
       day < duration
         ? [
             {
@@ -155,6 +218,13 @@ export function currentBetRatings(bet: Bet): Ratings {
 }
 export function suggestOutcome(bet: Bet, external: Ratings, today: string): BetSuggestion {
   const current = currentBetRatings(bet);
+  if (bet.goals.length === 0) {
+    return {
+      outcome: today >= bet.decision ? "superado" : "extender",
+      reason:
+        "Este Bet no tiene skills en el plan: decidí según el cumplimiento de los objetivos del rol.",
+    };
+  }
   const complete = bet.goals.every(
     (goal) => current[goal.skill] === "ME" || current[goal.skill] === "EE",
   );

@@ -23,7 +23,8 @@ import {
 import { useSkills } from "./context";
 import { skillsFor, teamFor } from "./model";
 import type { Person } from "./model";
-import type { Bet, BetGoal } from "./bets-model";
+import { betTypeDuration, betTypeHelp, betTypeNames, betTypeOptions, planProblem } from "./bets-model";
+import type { Bet, BetGoal, BetHardGoal, BetType } from "./bets-model";
 
 export function PersonSelector({
   label,
@@ -87,22 +88,23 @@ function BetPlanForm({
   );
   const [peopleId, setPeopleId] = useState(bet?.peopleId ?? viewer.id);
   const [start, setStart] = useState(bet?.start ?? today);
+  const [type, setType] = useState<BetType>(bet?.type ?? "underperformance");
+  const [hardGoals, setHardGoals] = useState<Array<BetHardGoal>>(bet?.hardGoals ?? []);
   const [duration, setDuration] = useState(bet?.duration ?? 90);
   const [plan, setPlan] = useState(bet?.plan ?? "");
   const [agreements, setAgreements] = useState(bet?.agreements ?? "");
   const [error, setError] = useState("");
   async function submit(): Promise<void> {
-    if (
-      leaderId === "" ||
-      peopleId === "" ||
-      goals.length === 0 ||
-      goals.some((goal) => goal.objetivo.trim() === "") ||
-      plan.trim() === ""
-    ) {
-      setError("Completá skills, objetivos, plan y responsables.");
+    if (leaderId === "" || peopleId === "" || plan.trim() === "") {
+      setError("Completá el plan y los responsables.");
       return;
     }
-    const fields = { start, duration, leaderId, peopleId, goals, plan, agreements };
+    const problem = planProblem(type, goals, hardGoals);
+    if (problem !== "") {
+      setError(problem);
+      return;
+    }
+    const fields = { type, hardGoals, start, duration, leaderId, peopleId, goals, plan, agreements };
     const id = await saveBet(
       bet === undefined
         ? { kind: "open", personId: person.id, ...fields }
@@ -122,8 +124,114 @@ function BetPlanForm({
         void submit();
       }}
     >
+      <div>
+        <label className="form-label">Tipo de Bet</label>
+        <Select
+          value={type}
+          onValueChange={(value) => {
+            const next = betTypeOptions.find((option) => option === value);
+            if (next !== undefined) {
+              setType(next);
+              if (bet === undefined) {
+                setDuration(betTypeDuration[next]);
+              }
+            }
+          }}
+        >
+          <SelectTrigger aria-label="Tipo de Bet">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {betTypeOptions.map((option) => (
+              <SelectItem key={option} value={option}>
+                {betTypeNames[option]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p>{betTypeHelp[type]}</p>
+      </div>
+      <fieldset>
+        <legend>
+          {type === "crecimiento" ? "Objetivos hard del nuevo rol" : "Objetivos hard del rol"}
+        </legend>
+        <p>
+          Resultados medibles que el rol tiene que lograr. El peso indica cuánto cuenta cada uno;
+          entre todos tienen que sumar 100.
+        </p>
+        {hardGoals.map((goal, index) => (
+          <div className="bet-hard-goal" key={index}>
+            <Textarea
+              aria-label={`Objetivo del rol ${index + 1}`}
+              required
+              maxLength={3000}
+              value={goal.objetivo}
+              onChange={(event) => {
+                setHardGoals(
+                  hardGoals.map((item, position) =>
+                    position === index ? { objetivo: event.target.value, peso: item.peso } : item,
+                  ),
+                );
+              }}
+            />
+            <label className="form-label">
+              Peso %
+              <Input
+                aria-label={`Peso del objetivo del rol ${index + 1}`}
+                type="number"
+                min={1}
+                max={100}
+                required
+                value={goal.peso}
+                onChange={(event) => {
+                  setHardGoals(
+                    hardGoals.map((item, position) =>
+                      position === index
+                        ? { objetivo: item.objetivo, peso: Number(event.target.value) }
+                        : item,
+                    ),
+                  );
+                }}
+              />
+            </label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setHardGoals(hardGoals.filter((_, position) => position !== index));
+              }}
+            >
+              Quitar
+            </Button>
+          </div>
+        ))}
+        {hardGoals.length < 10 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              const used = hardGoals.reduce((total, goal) => total + goal.peso, 0);
+              setHardGoals([
+                ...hardGoals,
+                { objetivo: "", peso: Math.min(100, Math.max(1, 100 - used)) },
+              ]);
+            }}
+          >
+            Agregar objetivo del rol
+          </Button>
+        )}
+      </fieldset>
       <fieldset>
         <legend>Skills y objetivos observables</legend>
+        {applicable.length === 0 && (
+          <p>
+            Esta persona todavía no tiene skills calificados por su líder. Un Bet de crecimiento o
+            de nueva contratación puede abrirse solo con objetivos del rol.
+          </p>
+        )}
         {applicable.map((skill) => {
           const goal = goals.find((item) => item.skill === skill.key);
           return (

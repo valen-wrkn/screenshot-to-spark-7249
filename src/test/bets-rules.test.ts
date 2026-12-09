@@ -9,9 +9,10 @@ import {
   isDueDecision,
   isOverdue,
   pendingEvents,
+  planProblem,
   suggestOutcome,
 } from "@/features/skills/bets-model";
-import type { Bet, BetEvent } from "@/features/skills/bets-model";
+import type { Bet, BetEvent, BetGoal } from "@/features/skills/bets-model";
 import { betPending } from "@/features/skills/model";
 import type { Person } from "@/features/skills/model";
 import { initialPeople } from "@/features/skills/seed";
@@ -27,6 +28,8 @@ function fixture(): Bet {
   return {
     id: "a6000000-0000-4000-8000-000000000006",
     personId: "6",
+    type: "underperformance",
+    hardGoals: [],
     start: "2026-11-02",
     duration: 90,
     decision: "2027-01-31",
@@ -116,6 +119,32 @@ describe("Bet lifecycle rules", () => {
   });
   it("suggests extension before day 90 while improvement is incomplete", () => {
     expect(suggestOutcome(fixture(), {}, "2026-12-17").outcome).toBe("extender");
+  });
+  it("requires a skill for underperformance and allows growth Bets with only role goals", () => {
+    const role = [
+      { objetivo: "Cerrar el forecast trimestral", peso: 60 },
+      { objetivo: "Liderar el equipo", peso: 40 },
+    ];
+    expect(planProblem("underperformance", [], role)).not.toBe("");
+    expect(planProblem("crecimiento", [], role)).toBe("");
+    expect(planProblem("contratacion", [], [])).not.toBe("");
+  });
+  it("requires role goal weights to add up to 100", () => {
+    const goals: Array<BetGoal> = [{ skill: "e2e", objetivo: "Entregar" }];
+    expect(planProblem("underperformance", goals, [{ objetivo: "Margen", peso: 70 }])).not.toBe(
+      "",
+    );
+    expect(
+      planProblem("underperformance", goals, [
+        { objetivo: "Margen", peso: 70 },
+        { objetivo: "Cobranza", peso: 30 },
+      ]),
+    ).toBe("");
+  });
+  it("adds a check-in every four weeks after day 84 on longer Bets", () => {
+    expect(betSchedule("2026-11-02", 180).map((item) => item.day)).toEqual([
+      14, 28, 45, 56, 70, 84, 112, 140, 168, 180,
+    ]);
   });
   it("requires a reason for closing", () => {
     expect(

@@ -5,7 +5,7 @@ import type { Database, Tables } from "@/integrations/supabase/types";
 import { missingLeaderEvidence } from "./model";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
-import { betGoals, betRatings, betProgress, betContacts } from "./bets-model";
+import { betGoals, betHardGoals, betType, betRatings, betProgress, betContacts } from "./bets-model";
 import type { Bet } from "./bets-model";
 
 type Client = SupabaseClient<Database>;
@@ -215,6 +215,8 @@ export async function readSnapshot(
         },
         id: row.id,
         personId: row.persona_id,
+        type: betType.parse(row.tipo),
+        hardGoals: betHardGoals.parse(row.objetivos_rol),
         start: row.inicio,
         duration: row.duracion,
         decision: row.decision_fecha,

@@ -41,6 +41,7 @@ import {
   downloadBetCalendar,
   isDueDecision,
   isOverdue,
+  betTypeNames,
   outcomeNames,
   pendingEvents,
   suggestOutcome,
@@ -106,7 +107,7 @@ function BetRow({ bet }: { bet: Bet }): ReactElement | null {
         <div>
           <strong>{person.name}</strong>
           <span>
-            {person.area} · {person.job}
+            {betTypeNames[bet.type]} · {person.area} · {person.job}
           </span>
         </div>
       </div>
@@ -208,11 +209,11 @@ export function BetsPage(): ReactElement {
                   </div>
                   <p>
                     {rated
-                      ? "Falta completar fecha de inicio, objetivos y plan."
-                      : "Primero calificá sus skills en la ficha; después completá fecha, objetivos y plan."}
+                      ? "Falta elegir el tipo de Bet y completar fecha de inicio, objetivos y plan."
+                      : "Sin skills calificados: podés abrir un Bet de crecimiento o de nueva contratación con objetivos del rol, o calificar sus skills primero."}
                   </p>
                   <div className="card-bottom">
-                    {rated && <OpenBetButton person={person} />}
+                    <OpenBetButton person={person} />
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/personas/$id" params={{ id: person.id }}>
                         {rated ? "Ver ficha" : "Calificar skills"}
@@ -228,7 +229,7 @@ export function BetsPage(): ReactElement {
       )}
       <section className="bet-section">
         <div className="section-heading">
-          <h2>Candidatos</h2>
+          <h2>Candidatos por underperformance</h2>
           <span className="skill-count">{candidates.length}</span>
         </div>
         <div className="talent-list">
@@ -300,10 +301,13 @@ function CheckpointForm({
           progress[goal.skill] === undefined ||
           progress[goal.skill]?.evidencia.trim() === "" ||
           (event.kind !== "checkin" && ratings[goal.skill] === undefined),
-      )
+      ) ||
+      (bet.goals.length === 0 && comments.trim() === "")
     ) {
       setError(
-        "Registrá el avance y una evidencia de cada skill; en revisión o decisión también su calificación.",
+        bet.goals.length === 0
+          ? "Registrá en los comentarios cómo avanzan los objetivos del rol."
+          : "Registrá el avance y una evidencia de cada skill; en revisión o decisión también su calificación.",
       );
       return;
     }
@@ -631,8 +635,8 @@ export function BetDetail({ id }: { id: string }): ReactElement {
         title={person.name}
         description={
           bet.status === "cerrado"
-            ? `Historial · ${bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}`
-            : `Día ${elapsedDays(bet.start, today)} de ${bet.duration} · En seguimiento`
+            ? `${betTypeNames[bet.type]} · Historial · ${bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}`
+            : `${betTypeNames[bet.type]} · Día ${elapsedDays(bet.start, today)} de ${bet.duration} · En seguimiento`
         }
         action={
           <span className="cycle-pill">
@@ -655,16 +659,46 @@ export function BetDetail({ id }: { id: string }): ReactElement {
         )}
       </div>
       <div className="bet-meta">
+        <span>Tipo: {betTypeNames[bet.type]}</span>
         <span>Inicio: {formatDate(bet.start)}</span>
         <span>Decisión: {formatDate(bet.decision)}</span>
         <span>Líder: {leader?.name ?? bet.leaderId}</span>
         <span>People: {peopleOwner?.name ?? bet.peopleId}</span>
       </div>
+      {bet.hardGoals.length > 0 && (
+        <section className="bet-section">
+          <div className="section-heading">
+            <h2>
+              {bet.type === "crecimiento" ? "Objetivos hard del nuevo rol" : "Objetivos hard del rol"}
+            </h2>
+          </div>
+          <div className="table-scroll">
+            <table className="comparison">
+              <thead>
+                <tr>
+                  <th>Objetivo</th>
+                  <th>Peso</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bet.hardGoals.map((goal, index) => (
+                  <tr key={index}>
+                    <td>
+                      <p>{goal.objetivo}</p>
+                    </td>
+                    <td>{goal.peso}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className="bet-section">
         <div className="section-heading">
-          <h2>Objetivos y calificaciones</h2>
+          <h2>{bet.goals.length === 0 ? "Plan" : "Objetivos y calificaciones"}</h2>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll" hidden={bet.goals.length === 0}>
           <table className="comparison">
             <thead>
               <tr>

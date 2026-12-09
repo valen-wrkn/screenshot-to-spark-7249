@@ -71,3 +71,4 @@ standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
 - Load people data the user supplies straight into the database, never through migrations or repo files; real names and emails stay out of version control and the fictional seed remains the only fixture.
+- Keep the Bet check-in day list in one database function mirrored by `betSchedule`, and validate Bet type and weighted role goals in the `validate_bet` trigger with `planProblem` as the form's copy; schedules and plan rules must not drift between screen and database.
