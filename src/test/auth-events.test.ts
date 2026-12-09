@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deferAuthTransition, hasFailedAuthLink } from "@/features/skills/auth-events";
+import {
+  deferAuthTransition,
+  hasFailedAuthLink,
+  passwordProblem,
+} from "@/features/skills/auth-events";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -26,5 +30,17 @@ describe("Magic-link session transitions", () => {
     expect(hasFailedAuthLink("#error=access_denied&error_code=otp_expired", "")).toBe(true);
     expect(hasFailedAuthLink("", "?error_code=otp_expired")).toBe(true);
     expect(hasFailedAuthLink("", "")).toBe(false);
+  });
+});
+
+describe("Password change", () => {
+  it("rejects passwords shorter than 10 characters", () => {
+    expect(passwordProblem("corta1234", "corta1234")).not.toBe("");
+  });
+  it("rejects a confirmation that does not match", () => {
+    expect(passwordProblem("una-clave-larga", "otra-clave-larga")).not.toBe("");
+  });
+  it("accepts a matching password of at least 10 characters", () => {
+    expect(passwordProblem("diez-letra", "diez-letra")).toBe("");
   });
 });
