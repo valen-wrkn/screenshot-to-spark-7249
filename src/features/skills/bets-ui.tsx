@@ -41,13 +41,14 @@ import {
   downloadBetCalendar,
   isDueDecision,
   isOverdue,
+  betStatusNames,
   betTypeNames,
   outcomeNames,
   pendingEvents,
   suggestOutcome,
 } from "./bets-model";
 import type { Bet, BetAction, BetEvent, BetProgress } from "./bets-model";
-import { OpenBetButton, EditBetPlan } from "./bets-form";
+import { OpenBetButton, EditBetPlan, ProposalActions, ProposeBetButton } from "./bets-form";
 
 export function BetTestClock(): ReactElement | null {
   const { viewer, actor, today, testToday, setTestToday } = useSkills();
@@ -125,16 +126,26 @@ function BetRow({ bet }: { bet: Bet }): ReactElement | null {
               />
             </div>
           </>
-        ) : (
+        ) : bet.status === "cerrado" ? (
           <>
             <strong>{bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}</strong>
             <small>
               {formatDate(bet.start)} · {formatDate(bet.closed ?? "")}
             </small>
           </>
+        ) : (
+          <>
+            <strong>{betStatusNames[bet.status]}</strong>
+            <small>
+              {bet.status === "propuesto"
+                ? `Inicio propuesto: ${formatDate(bet.start)}`
+                : `Descartada el ${formatDate(bet.closed ?? "")}`}
+            </small>
+          </>
         )}
       </div>
       <div>
+        {bet.status === "propuesto" && <small>Propuesto por {bet.contacts.leader.name}</small>}
         {bet.status === "seguimiento" && (
           <>
             <span className={late ? "bet-late" : "status-label"}>
@@ -162,7 +173,8 @@ export function BetsPage(): ReactElement {
     return <Restricted />;
   }
   const active = bets.filter((bet) => bet.status === "seguimiento");
-  const openIds = active.map((bet) => bet.personId);
+  const proposed = bets.filter((bet) => bet.status === "propuesto");
+  const openIds = [...active, ...proposed].map((bet) => bet.personId);
   const visible = teamFor(viewer, people).filter(
     (person) => person.id !== viewer.id && person.id !== actor.id,
   );
@@ -174,16 +186,24 @@ export function BetsPage(): ReactElement {
       !betPending(person, openIds),
   );
   const groups = [
+    { title: "Propuestos · esperan a People", items: proposed },
     { title: "En seguimiento", items: active.filter((bet) => !isDueDecision(bet, today)) },
     { title: "Por decidir", items: active.filter((bet) => isDueDecision(bet, today)) },
-    { title: "Historial", items: bets.filter((bet) => bet.status === "cerrado") },
+    {
+      title: "Historial",
+      items: bets.filter((bet) => bet.status === "cerrado" || bet.status === "descartado"),
+    },
   ];
   return (
     <>
       <PageTitle
         eyebrow="TALENTO Y DESARROLLO"
         title="Bets"
-        description="Planes, evidencia y decisiones de desarrollo."
+        description={
+          viewer.role === "lider"
+            ? "Proponé un Bet desde «Por abrir», «Candidatos» o la ficha de alguien de tu equipo; People lo confirma."
+            : "Planes, evidencia y decisiones de desarrollo."
+        }
         action={
           <span className="cycle-pill">
             <LockKeyhole size={14} />
@@ -210,10 +230,11 @@ export function BetsPage(): ReactElement {
                   <p>
                     {rated
                       ? "Falta elegir el tipo de Bet y completar fecha de inicio, objetivos y plan."
-                      : "Sin skills calificados: podés abrir un Bet de crecimiento o de nueva contratación con objetivos del rol, o calificar sus skills primero."}
+                      : "Sin skills calificados: el Bet puede ser de crecimiento o de nueva contratación con objetivos del rol, o podés calificar sus skills primero."}
                   </p>
                   <div className="card-bottom">
                     <OpenBetButton person={person} />
+                    <ProposeBetButton person={person} />
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/personas/$id" params={{ id: person.id }}>
                         {rated ? "Ver ficha" : "Calificar skills"}
@@ -248,6 +269,7 @@ export function BetsPage(): ReactElement {
               </p>
               <div className="card-bottom">
                 <OpenBetButton person={person} />
+                <ProposeBetButton person={person} />
                 <Button variant="ghost" size="sm" asChild>
                   <Link to="/personas/$id" params={{ id: person.id }}>
                     Ver ficha
@@ -636,21 +658,26 @@ export function BetDetail({ id }: { id: string }): ReactElement {
         description={
           bet.status === "cerrado"
             ? `${betTypeNames[bet.type]} · Historial · ${bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}`
-            : `${betTypeNames[bet.type]} · Día ${elapsedDays(bet.start, today)} de ${bet.duration} · En seguimiento`
+            : bet.status === "seguimiento"
+              ? `${betTypeNames[bet.type]} · Día ${elapsedDays(bet.start, today)} de ${bet.duration} · En seguimiento`
+              : `${betTypeNames[bet.type]} · ${betStatusNames[bet.status]}`
         }
         action={
           <span className="cycle-pill">
             <Flag size={14} />
-            {bet.status === "cerrado" ? "Cerrado" : "En seguimiento"}
+            {betStatusNames[bet.status]}
           </span>
         }
       />
       <BetTestClock />
       <div className="bet-actions">
-        <Button variant="outline" onClick={calendar}>
-          <CalendarDays size={16} />
-          {bet.status === "cerrado" ? "Descargar cancelación" : "Agregar al calendario"}
-        </Button>
+        {(bet.status === "seguimiento" || bet.status === "cerrado") && (
+          <Button variant="outline" onClick={calendar}>
+            <CalendarDays size={16} />
+            {bet.status === "cerrado" ? "Descargar cancelación" : "Agregar al calendario"}
+          </Button>
+        )}
+        {bet.status === "propuesto" && <ProposalActions bet={bet} person={person} />}
         {viewer.role === "superadmin" && bet.status === "seguimiento" && (
           <>
             <EditBetPlan bet={bet} person={person} />
@@ -660,16 +687,30 @@ export function BetDetail({ id }: { id: string }): ReactElement {
       </div>
       <div className="bet-meta">
         <span>Tipo: {betTypeNames[bet.type]}</span>
-        <span>Inicio: {formatDate(bet.start)}</span>
+        <span>
+          {bet.status === "propuesto" ? "Inicio propuesto" : "Inicio"}: {formatDate(bet.start)}
+        </span>
         <span>Decisión: {formatDate(bet.decision)}</span>
         <span>Líder: {leader?.name ?? bet.leaderId}</span>
-        <span>People: {peopleOwner?.name ?? bet.peopleId}</span>
+        {bet.status !== "propuesto" && <span>People: {peopleOwner?.name ?? bet.peopleId}</span>}
       </div>
+      {bet.rationale !== "" && (
+        <section className="bet-section">
+          <div className="section-heading">
+            <h2>Por qué es un Bet</h2>
+          </div>
+          <div className="bet-plan-text">
+            <p>{bet.rationale}</p>
+          </div>
+        </section>
+      )}
       {bet.hardGoals.length > 0 && (
         <section className="bet-section">
           <div className="section-heading">
             <h2>
-              {bet.type === "crecimiento" ? "Objetivos hard del nuevo rol" : "Objetivos hard del rol"}
+              {bet.type === "crecimiento"
+                ? "Objetivos hard del nuevo rol"
+                : "Objetivos hard del rol"}
             </h2>
           </div>
           <div className="table-scroll">
@@ -749,13 +790,15 @@ export function BetDetail({ id }: { id: string }): ReactElement {
             <strong>
               {bet.status === "cerrado"
                 ? `Cierre · ${formatDate(bet.closed ?? "")}`
-                : "Motivo de extensión"}
+                : bet.status === "descartado"
+                  ? `Propuesta descartada · ${formatDate(bet.closed ?? "")}`
+                  : "Motivo de extensión"}
             </strong>
             <p>{bet.reason}</p>
           </div>
         )}
       </section>
-      <section className="bet-section">
+      <section className="bet-section" hidden={bet.events.length === 0}>
         <div className="section-heading">
           <h2>Línea de tiempo</h2>
         </div>
@@ -834,7 +877,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
               <summary>
                 {formatDate(entry.date.slice(0, 10))} ·{" "}
                 {entry.action === "bets:INSERT"
-                  ? "Apertura"
+                  ? "Apertura o propuesta"
                   : entry.action === "bets:UPDATE"
                     ? "Cambio de plan o decisión"
                     : "Agenda o seguimiento"}{" "}

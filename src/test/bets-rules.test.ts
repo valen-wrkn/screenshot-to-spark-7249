@@ -6,7 +6,10 @@ import {
   betTypeDuration,
   betSchedule,
   calendarForBet,
+  canDecideProposal,
+  canProposeBet,
   canReadBet,
+  canWithdrawProposal,
   currentBetRatings,
   isDueDecision,
   isOverdue,
@@ -46,6 +49,8 @@ function fixture(): Bet {
     plan: "Plan",
     agreements: "Acuerdos",
     status: "seguimiento",
+    rationale: "",
+    proposedBy: null,
     outcome: null,
     reason: null,
     closed: null,
@@ -144,9 +149,7 @@ describe("Bet lifecycle rules", () => {
   });
   it("requires role goal weights to add up to 100", () => {
     const goals: Array<BetGoal> = [{ skill: "e2e", objetivo: "Entregar" }];
-    expect(planProblem("underperformance", goals, [{ objetivo: "Margen", peso: 70 }])).not.toBe(
-      "",
-    );
+    expect(planProblem("underperformance", goals, [{ objetivo: "Margen", peso: 70 }])).not.toBe("");
     expect(
       planProblem("underperformance", goals, [
         { objetivo: "Margen", peso: 70 },
@@ -280,5 +283,61 @@ describe("Bets pending opening", () => {
     expect(betPending(flagged, [])).toBe(true);
     expect(betPending(flagged, ["6"])).toBe(false);
     expect(betPending({ ...flagged, talent: "" }, [])).toBe(false);
+  });
+});
+
+describe("leader proposes, People confirms", () => {
+  const leader = person("4");
+  const member = person("6");
+  it("lets an enabled leader propose for a team member without a Bet under way", () => {
+    expect(canProposeBet(leader, "4", member, ["4"], ["6"], [])).toBe(true);
+  });
+  it("blocks a leader without talent permission, outside the team or for themself", () => {
+    expect(canProposeBet(leader, "4", member, [], ["6"], [])).toBe(false);
+    expect(canProposeBet(leader, "4", member, ["4"], [], [])).toBe(false);
+    expect(canProposeBet(leader, "4", leader, ["4"], ["4"], [])).toBe(false);
+  });
+  it("blocks a second proposal while a Bet is proposed or in follow-up", () => {
+    expect(canProposeBet(leader, "4", member, ["4"], ["6"], [fixture()])).toBe(false);
+    expect(
+      canProposeBet(leader, "4", member, ["4"], ["6"], [{ ...fixture(), status: "propuesto" }]),
+    ).toBe(false);
+    expect(
+      canProposeBet(leader, "4", member, ["4"], ["6"], [{ ...fixture(), status: "descartado" }]),
+    ).toBe(true);
+  });
+  it("leaves opening to People: a superadmin never proposes", () => {
+    expect(canProposeBet(person("1"), "1", member, [], ["6"], [])).toBe(false);
+  });
+  it("lets only People confirm, and the proposer or People withdraw", () => {
+    const proposal: Bet = { ...fixture(), status: "propuesto", proposedBy: "4" };
+    expect(canDecideProposal(person("1"), proposal)).toBe(true);
+    expect(canDecideProposal(leader, proposal)).toBe(false);
+    expect(canWithdrawProposal(leader, proposal)).toBe(true);
+    expect(canWithdrawProposal(person("8"), proposal)).toBe(false);
+    expect(canDecideProposal(person("1"), fixture())).toBe(false);
+  });
+  it("requires the reason for a proposal and for discarding it", () => {
+    const proposal = {
+      kind: "propose",
+      personId: "6",
+      rationale: " ",
+      type: "crecimiento",
+      hardGoals: [{ objetivo: "Liderar el cierre mensual", peso: 100 }],
+      start: "2027-01-04",
+      duration: 90,
+      goals: [],
+      plan: "Plan",
+      agreements: "",
+    };
+    expect(betAction.safeParse(proposal).success).toBe(false);
+    expect(betAction.safeParse({ ...proposal, rationale: "Asume más alcance" }).success).toBe(true);
+    expect(
+      betAction.safeParse({
+        kind: "discard",
+        betId: "a6000000-0000-4000-8000-000000000006",
+        reason: "",
+      }).success,
+    ).toBe(false);
   });
 });

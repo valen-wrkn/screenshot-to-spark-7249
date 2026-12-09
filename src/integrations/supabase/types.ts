@@ -173,6 +173,7 @@ export type Database = {
           id: string
           iniciales: NonNullable<Json>
           inicio: string
+          justificacion: string
           lider_id: string
           motivo: string | null
           objetivos: NonNullable<Json>
@@ -180,6 +181,7 @@ export type Database = {
           people_id: string
           persona_id: string
           plan: string
+          propuesto_por: string | null
           resultado: string | null
           tipo: string
           updated_at: string
@@ -196,6 +198,7 @@ export type Database = {
           id?: string
           iniciales: NonNullable<Json>
           inicio: string
+          justificacion?: string
           lider_id: string
           motivo?: string | null
           objetivos: NonNullable<Json>
@@ -203,6 +206,7 @@ export type Database = {
           people_id: string
           persona_id: string
           plan: string
+          propuesto_por?: string | null
           resultado?: string | null
           tipo?: string
           updated_at?: string
@@ -218,6 +222,7 @@ export type Database = {
           id?: string
           iniciales?: NonNullable<Json>
           inicio?: string
+          justificacion?: string
           lider_id?: string
           motivo?: string | null
           objetivos?: NonNullable<Json>
@@ -225,6 +230,7 @@ export type Database = {
           people_id?: string
           persona_id?: string
           plan?: string
+          propuesto_por?: string | null
           resultado?: string | null
           tipo?: string
           updated_at?: string
@@ -248,6 +254,13 @@ export type Database = {
           {
             foreignKeyName: "bets_persona_id_fkey"
             columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bets_propuesto_por_fkey"
+            columns: ["propuesto_por"]
             isOneToOne: false
             referencedRelation: "personas"
             referencedColumns: ["id"]

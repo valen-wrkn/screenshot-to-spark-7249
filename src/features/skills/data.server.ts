@@ -5,7 +5,15 @@ import type { Database, Tables } from "@/integrations/supabase/types";
 import { missingLeaderEvidence } from "./model";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
-import { betGoals, betHardGoals, betType, betRatings, betProgress, betContacts } from "./bets-model";
+import {
+  betGoals,
+  betHardGoals,
+  betType,
+  betRatings,
+  betProgress,
+  betContacts,
+  isBetStatus,
+} from "./bets-model";
 import type { Bet } from "./bets-model";
 
 type Client = SupabaseClient<Database>;
@@ -200,7 +208,7 @@ export async function readSnapshot(
   return {
     bets: (bets.data ?? []).map((row): Bet => {
       if (
-        (row.estado !== "seguimiento" && row.estado !== "cerrado") ||
+        !isBetStatus(row.estado) ||
         (row.resultado !== null &&
           row.resultado !== "superado" &&
           row.resultado !== "no_superado" &&
@@ -227,6 +235,8 @@ export async function readSnapshot(
         plan: row.plan,
         agreements: row.acuerdos,
         status: row.estado,
+        rationale: row.justificacion,
+        proposedBy: row.propuesto_por,
         outcome: row.resultado,
         reason: row.motivo,
         closed: row.cierre_fecha,

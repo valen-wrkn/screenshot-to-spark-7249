@@ -45,7 +45,7 @@ use the editor.
 - Generate AI Gateway declarations into `.lovable/ai-gateway` and include the augmentation in TypeScript configuration; this keeps generated declarations intact without relaxing the project's strict source lint rules.
 - Store Bet plans, events and audit separately from shareable feedback; use an authenticated atomic database action with explicit effective-role checks and read-only RLS-scoped queries so no partial lifecycle writes or self-disclosure can occur.
 - Derive Bet deadlines and reminders from event dates; the test clock is a single client-safe flag, applies only to superadmin views and never triggers external sends.
-- Keep calendar event identifiers stable and increment the Bet sequence on changes; updates and cancellations can then replace previously imported invitations without disclosing development details.
+- Keep calendar event IDs stable and bump the Bet sequence on changes so updates and cancellations replace imported invitations.
 
 ## Linting
 
@@ -72,3 +72,4 @@ standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 them unused.
 - Load people data the user supplies straight into the database, never through migrations or repo files; real names and emails stay out of version control and the fictional seed remains the only fixture.
 - Mirror the database's Bet check-in days in `betSchedule` and its plan rules in `planProblem`; screen and database must not drift.
+- Leaders only propose Bets; superadmin confirmation starts schedules, so unreviewed Bets never trigger check-ins.

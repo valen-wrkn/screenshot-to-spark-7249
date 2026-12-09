@@ -36,3 +36,6 @@
 - [x] Matías Brenta: password account (no email) and team Bet visibility; verified signed in as him.
 
 - [x] Set underperformance maximum to 90 days and growth duration to 90 days for quarterly review; enforced in forms, action validation and database; 30 Bet tests and lint passed.
+
+- [x] Leader proposes a Bet (type, rationale, goals, plan) and People confirms or discards it; database-enforced, «Propuestos» section; verified in the browser as Matías and Maico on «Prueba Finance» (test Bets removed afterwards).
+- [ ] Waiting on user: People review guide (not attached yet) to align Bet fields and help texts; and whether «nueva posición» is for an existing person or someone not yet loaded.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Flag, Save } from "lucide-react";
+import { Flag, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +23,18 @@ import {
 import { useSkills } from "./context";
 import { skillsFor, teamFor } from "./model";
 import type { Person } from "./model";
-import { betDurationProblem, betTypeDuration, betTypeHelp, betTypeNames, betTypeOptions, planProblem } from "./bets-model";
+import {
+  betDurationProblem,
+  betTypeDuration,
+  betTypeHelp,
+  betTypeNames,
+  betTypeOptions,
+  canDecideProposal,
+  canProposeBet,
+  canWithdrawProposal,
+  hasOpenBet,
+  planProblem,
+} from "./bets-model";
 import type { Bet, BetGoal, BetHardGoal, BetType } from "./bets-model";
 
 export function PersonSelector({
@@ -56,13 +67,23 @@ export function PersonSelector({
   );
 }
 
+type PlanMode = "open" | "plan" | "propose" | "confirm";
+const submitLabels: Readonly<Record<PlanMode, string>> = {
+  open: "Abrir Bet",
+  plan: "Guardar plan y fechas",
+  propose: "Enviar propuesta a People",
+  confirm: "Confirmar y abrir Bet",
+};
+
 function BetPlanForm({
   person,
   bet,
+  mode,
   onSaved,
 }: {
   person: Person;
   bet: Bet | undefined;
+  mode: PlanMode;
   onSaved: (id: string) => void;
 }): ReactElement {
   const { skills, people, viewer, talentEnabled, today, saveBet, saving } = useSkills();
@@ -86,7 +107,10 @@ function BetPlanForm({
   const [leaderId, setLeaderId] = useState(
     bet?.leaderId ?? leaders.find((leader) => leader.name === person.leader)?.id ?? "",
   );
-  const [peopleId, setPeopleId] = useState(bet?.peopleId ?? viewer.id);
+  const [peopleId, setPeopleId] = useState(
+    mode === "confirm" ? viewer.id : (bet?.peopleId ?? viewer.id),
+  );
+  const [rationale, setRationale] = useState(bet?.rationale ?? "");
   const [start, setStart] = useState(bet?.start ?? today);
   const [type, setType] = useState<BetType>(bet?.type ?? "underperformance");
   const [hardGoals, setHardGoals] = useState<Array<BetHardGoal>>(bet?.hardGoals ?? []);
@@ -95,7 +119,11 @@ function BetPlanForm({
   const [agreements, setAgreements] = useState(bet?.agreements ?? "");
   const [error, setError] = useState("");
   async function submit(): Promise<void> {
-    if (leaderId === "" || peopleId === "" || plan.trim() === "") {
+    if (mode === "propose" && rationale.trim() === "") {
+      setError("Contá por qué proponés este Bet.");
+      return;
+    }
+    if (plan.trim() === "" || (mode !== "propose" && (leaderId === "" || peopleId === ""))) {
       setError("Completá el plan y los responsables.");
       return;
     }
@@ -104,11 +132,14 @@ function BetPlanForm({
       setError(problem);
       return;
     }
-    const fields = { type, hardGoals, start, duration, leaderId, peopleId, goals, plan, agreements };
+    const base = { type, hardGoals, start, duration, goals, plan, agreements };
+    const fields = { ...base, leaderId, peopleId };
     const id = await saveBet(
-      bet === undefined
-        ? { kind: "open", personId: person.id, ...fields }
-        : { kind: "plan", betId: bet.id, ...fields },
+      mode === "propose"
+        ? { kind: "propose", personId: person.id, rationale, ...base }
+        : bet === undefined
+          ? { kind: "open", personId: person.id, ...fields }
+          : { kind: mode === "confirm" ? "confirm" : "plan", betId: bet.id, ...fields },
     );
     if (id === null) {
       setError("No se guardó. Revisá los campos y tus permisos.");
@@ -124,6 +155,23 @@ function BetPlanForm({
         void submit();
       }}
     >
+      {mode === "propose" && (
+        <div className="info-band">
+          <strong>¿Qué tipo de Bet es?</strong>
+          {betTypeOptions.map((option) => (
+            <p key={option}>
+              <strong>{betTypeNames[option]}:</strong> {betTypeHelp[option]}
+            </p>
+          ))}
+          <p>People revisa tu propuesta y la confirma antes de que empiece el seguimiento.</p>
+        </div>
+      )}
+      {mode === "confirm" && bet !== undefined && (
+        <div className="info-band">
+          <strong>Por qué lo propone el líder</strong>
+          <p className="whitespace-pre-wrap">{bet.rationale}</p>
+        </div>
+      )}
       <div>
         <label className="form-label">Tipo de Bet</label>
         <Select
@@ -132,7 +180,7 @@ function BetPlanForm({
             const next = betTypeOptions.find((option) => option === value);
             if (next !== undefined) {
               setType(next);
-              if (bet === undefined || next === "crecimiento") {
+              if (mode !== "plan" || next === "crecimiento") {
                 setDuration(betTypeDuration[next]);
               } else if (next === "underperformance") {
                 setDuration(Math.min(duration, 90));
@@ -153,6 +201,21 @@ function BetPlanForm({
         </Select>
         <p>{betTypeHelp[type]}</p>
       </div>
+      {mode === "propose" && (
+        <label className="form-label">
+          ¿Por qué es un Bet?
+          <Textarea
+            aria-label="Por qué es un Bet"
+            required
+            maxLength={10_000}
+            placeholder="Qué observaste, con ejemplos concretos, y qué esperás lograr con el Bet."
+            value={rationale}
+            onChange={(event) => {
+              setRationale(event.target.value);
+            }}
+          />
+        </label>
+      )}
       <fieldset>
         <legend>
           {type === "crecimiento" ? "Objetivos hard del nuevo rol" : "Objetivos hard del rol"}
@@ -241,7 +304,7 @@ function BetPlanForm({
               <label className="flex items-center gap-2">
                 <Checkbox
                   checked={goal !== undefined}
-                  disabled={bet !== undefined}
+                  disabled={mode === "plan"}
                   onCheckedChange={(checked) => {
                     setGoals(
                       checked === true
@@ -324,20 +387,24 @@ function BetPlanForm({
             }}
           />
         </label>
-        <PersonSelector
-          label="Líder responsable"
-          value={leaderId}
-          people={leaders}
-          onChange={setLeaderId}
-        />
-        <PersonSelector
-          label="Responsable de People"
-          value={peopleId}
-          people={people.filter(
-            (member) => member.role === "superadmin" && member.id !== person.id,
-          )}
-          onChange={setPeopleId}
-        />
+        {mode !== "propose" && (
+          <>
+            <PersonSelector
+              label="Líder responsable"
+              value={leaderId}
+              people={leaders}
+              onChange={setLeaderId}
+            />
+            <PersonSelector
+              label="Responsable de People"
+              value={peopleId}
+              people={people.filter(
+                (member) => member.role === "superadmin" && member.id !== person.id,
+              )}
+              onChange={setPeopleId}
+            />
+          </>
+        )}
       </div>
       {error !== "" && (
         <p role="alert" className="text-destructive">
@@ -346,8 +413,8 @@ function BetPlanForm({
       )}
       <div className="form-actions">
         <Button type="submit" disabled={saving}>
-          <Save size={16} />
-          {saving ? "Guardando…" : bet === undefined ? "Abrir Bet" : "Guardar plan y fechas"}
+          {mode === "propose" ? <Send size={16} /> : <Save size={16} />}
+          {saving ? "Guardando…" : submitLabels[mode]}
         </Button>
       </div>
     </form>
@@ -363,7 +430,7 @@ export function OpenBetButton({ person }: { person: Person }): ReactElement | nu
     viewer.id === person.id ||
     actor.id === person.id ||
     !person.active ||
-    bets.some((bet) => bet.personId === person.id && bet.status === "seguimiento")
+    hasOpenBet(person.id, bets)
   ) {
     return null;
   }
@@ -388,6 +455,7 @@ export function OpenBetButton({ person }: { person: Person }): ReactElement | nu
           <BetPlanForm
             person={person}
             bet={undefined}
+            mode="open"
             onSaved={(id) => {
               setOpen(false);
               void navigate({ to: "/bets/$id", params: { id } });
@@ -422,10 +490,152 @@ export function EditBetPlan({ bet, person }: { bet: Bet; person: Person }): Reac
           <BetPlanForm
             person={person}
             bet={bet}
+            mode="plan"
             onSaved={() => {
               setOpen(false);
             }}
           />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+export function ProposeBetButton({ person }: { person: Person }): ReactElement | null {
+  const { viewer, actor, bets, people, talentEnabled } = useSkills();
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const teamIds = teamFor(viewer, people).map((member) => member.id);
+  if (!canProposeBet(viewer, actor.id, person, talentEnabled, teamIds, bets)) {
+    return null;
+  }
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <Flag size={14} />
+        Proponer Bet
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="bet-dialog">
+          <DialogHeader>
+            <DialogTitle>Proponer Bet · {person.name}</DialogTitle>
+            <DialogDescription>
+              Propuesta confidencial. {person.name} no la ve en ningún momento.
+            </DialogDescription>
+          </DialogHeader>
+          <BetPlanForm
+            person={person}
+            bet={undefined}
+            mode="propose"
+            onSaved={(id) => {
+              setOpen(false);
+              void navigate({ to: "/bets/$id", params: { id } });
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): ReactElement {
+  const { viewer, saveBet, saving } = useSkills();
+  const [confirming, setConfirming] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const decides = canDecideProposal(viewer, bet);
+  async function discard(): Promise<void> {
+    const id = await saveBet({ kind: "discard", betId: bet.id, reason });
+    if (id === null) {
+      setError("No se guardó. Revisá el motivo y tus permisos.");
+      return;
+    }
+    setDiscarding(false);
+  }
+  return (
+    <>
+      {decides && (
+        <Button
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
+          Revisar y confirmar
+        </Button>
+      )}
+      {canWithdrawProposal(viewer, bet) && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            setDiscarding(true);
+          }}
+        >
+          {decides ? "Descartar propuesta" : "Retirar propuesta"}
+        </Button>
+      )}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent className="bet-dialog">
+          <DialogHeader>
+            <DialogTitle>Confirmar Bet · {person.name}</DialogTitle>
+            <DialogDescription>
+              Ajustá lo que haga falta. Al confirmar empieza el seguimiento con sus check-ins.
+            </DialogDescription>
+          </DialogHeader>
+          <BetPlanForm
+            person={person}
+            bet={bet}
+            mode="confirm"
+            onSaved={() => {
+              setConfirming(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={discarding} onOpenChange={setDiscarding}>
+        <DialogContent className="bet-dialog">
+          <DialogHeader>
+            <DialogTitle>
+              {decides ? "Descartar propuesta" : "Retirar propuesta"} · {person.name}
+            </DialogTitle>
+            <DialogDescription>
+              La propuesta queda en el historial con el motivo; no se abre ningún Bet.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="bet-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void discard();
+            }}
+          >
+            <label className="form-label">
+              Motivo obligatorio
+              <Textarea
+                aria-label="Motivo para descartar la propuesta"
+                required
+                maxLength={10_000}
+                value={reason}
+                onChange={(event) => {
+                  setReason(event.target.value);
+                }}
+              />
+            </label>
+            {error !== "" && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+            <Button type="submit" variant="destructive" disabled={saving}>
+              {decides ? "Descartar propuesta" : "Retirar propuesta"}
+            </Button>
+          </form>
         </DialogContent>
       </Dialog>
     </>

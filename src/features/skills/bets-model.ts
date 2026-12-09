@@ -37,14 +37,46 @@ const planFields = {
   agreements: z.string().max(10_000),
 };
 export const betAction = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("open"), personId: z.string().min(1), ...planFields }).refine(
-    (value) => betDurationProblem(value.type, value.duration) === "",
-    { message: "Duración inválida para el tipo de Bet", path: ["duration"] },
-  ),
-  z.object({ kind: z.literal("plan"), betId: z.uuid(), ...planFields }).refine(
-    (value) => betDurationProblem(value.type, value.duration) === "",
-    { message: "Duración inválida para el tipo de Bet", path: ["duration"] },
-  ),
+  z
+    .object({ kind: z.literal("open"), personId: z.string().min(1), ...planFields })
+    .refine((value) => betDurationProblem(value.type, value.duration) === "", {
+      message: "Duración inválida para el tipo de Bet",
+      path: ["duration"],
+    }),
+  z
+    .object({ kind: z.literal("plan"), betId: z.uuid(), ...planFields })
+    .refine((value) => betDurationProblem(value.type, value.duration) === "", {
+      message: "Duración inválida para el tipo de Bet",
+      path: ["duration"],
+    }),
+  z
+    .object({
+      kind: z.literal("propose"),
+      personId: z.string().min(1),
+      rationale: z.string().trim().min(1).max(10_000),
+      type: betType,
+      hardGoals: betHardGoals,
+      start: z.iso.date(),
+      duration: z.number().int().min(1).max(730),
+      goals: betGoals,
+      plan: z.string().trim().min(1).max(10_000),
+      agreements: z.string().max(10_000),
+    })
+    .refine((value) => betDurationProblem(value.type, value.duration) === "", {
+      message: "Duración inválida para el tipo de Bet",
+      path: ["duration"],
+    }),
+  z
+    .object({ kind: z.literal("confirm"), betId: z.uuid(), ...planFields })
+    .refine((value) => betDurationProblem(value.type, value.duration) === "", {
+      message: "Duración inválida para el tipo de Bet",
+      path: ["duration"],
+    }),
+  z.object({
+    kind: z.literal("discard"),
+    betId: z.uuid(),
+    reason: z.string().trim().min(1).max(10_000),
+  }),
   z.object({
     kind: z.literal("checkpoint"),
     betId: z.uuid(),
@@ -112,10 +144,7 @@ export function planProblem(
   if (hardGoals.some((goal) => goal.objetivo.trim() === "")) {
     return "Completá el texto de cada objetivo del rol.";
   }
-  if (
-    hardGoals.length > 0 &&
-    hardGoals.reduce((total, goal) => total + goal.peso, 0) !== 100
-  ) {
+  if (hardGoals.length > 0 && hardGoals.reduce((total, goal) => total + goal.peso, 0) !== 100) {
     return "Los pesos de los objetivos del rol tienen que sumar 100.";
   }
   if (type === "underperformance" && goals.length === 0) {
@@ -127,6 +156,21 @@ export function planProblem(
   return "";
 }
 export type BetProgress = z.infer<typeof betProgress>;
+export type BetStatus = "propuesto" | "seguimiento" | "cerrado" | "descartado";
+export const betStatusNames: Readonly<Record<BetStatus, string>> = {
+  propuesto: "Propuesto · espera a People",
+  seguimiento: "En seguimiento",
+  cerrado: "Cerrado",
+  descartado: "Propuesta descartada",
+};
+export function isBetStatus(value: string): value is BetStatus {
+  return (
+    value === "propuesto" ||
+    value === "seguimiento" ||
+    value === "cerrado" ||
+    value === "descartado"
+  );
+}
 export interface BetEvent {
   id: string;
   betId: string;
@@ -165,7 +209,9 @@ export interface Bet {
   initial: Ratings;
   plan: string;
   agreements: string;
-  status: "seguimiento" | "cerrado";
+  status: BetStatus;
+  rationale: string;
+  proposedBy: string | null;
   outcome: "superado" | "no_superado" | "cancelado" | null;
   reason: string | null;
   closed: string | null;
@@ -276,11 +322,11 @@ function parseSkill(value: string): z.infer<typeof key> {
   return key.parse(value);
 }
 export function pendingEvents(bet: Bet): Array<BetEvent> {
-  return bet.status === "cerrado"
-    ? []
-    : bet.events
+  return bet.status === "seguimiento"
+    ? bet.events
         .filter((event) => !event.cancelled && event.recorded === null)
-        .toSorted((a, b) => a.date.localeCompare(b.date));
+        .toSorted((a, b) => a.date.localeCompare(b.date))
+    : [];
 }
 export function isOverdue(event: BetEvent, today: string): boolean {
   return !event.cancelled && event.recorded === null && event.date < today;
@@ -300,6 +346,37 @@ export function canReadBet(
     person.id !== actualId &&
     (viewer.role === "superadmin" ||
       (viewer.role === "lider" && enabled.includes(viewer.id) && teamIds.includes(person.id)))
+  );
+}
+// A person has at most one Bet under way: in follow-up or waiting for People.
+export function hasOpenBet(personId: string, bets: ReadonlyArray<Bet>): boolean {
+  return bets.some(
+    (bet) =>
+      bet.personId === personId && (bet.status === "seguimiento" || bet.status === "propuesto"),
+  );
+}
+// Leaders propose for their team; People opens directly, so it never proposes.
+export function canProposeBet(
+  viewer: Person,
+  actualId: string,
+  person: Person,
+  enabled: ReadonlyArray<string>,
+  teamIds: ReadonlyArray<string>,
+  bets: ReadonlyArray<Bet>,
+): boolean {
+  return (
+    viewer.role === "lider" &&
+    person.active &&
+    canReadBet(viewer, actualId, person, enabled, teamIds) &&
+    !hasOpenBet(person.id, bets)
+  );
+}
+export function canDecideProposal(viewer: Person, bet: Bet): boolean {
+  return bet.status === "propuesto" && viewer.role === "superadmin";
+}
+export function canWithdrawProposal(viewer: Person, bet: Bet): boolean {
+  return (
+    bet.status === "propuesto" && (viewer.role === "superadmin" || bet.proposedBy === viewer.id)
   );
 }
 function escapeIcs(value: string): string {
