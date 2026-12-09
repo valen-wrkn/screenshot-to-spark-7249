@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { Layers3, Mail, ArrowRight, LogOut, KeyRound } from "lucide-react";
+import { Mail, ArrowRight, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { hasFailedAuthLink, passwordProblem } from "./auth-events";
+import { WorkanaLogo, WorkanaRing } from "./brand";
 
 export function AuthPage(): ReactElement {
   const [email, setEmail] = useState("");
@@ -96,116 +97,127 @@ export function AuthPage(): ReactElement {
     }
   }
   return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center px-6 py-12">
-      <div className="w-full max-w-sm">
-        <Layers3 size={42} className="text-primary mb-6" />
-        <p className="text-muted-foreground mb-3">Ciclo Q4 2026</p>
-        <h1 className="text-3xl font-semibold text-primary mb-3">Pirámide de Skills</h1>
-        <p className="text-muted-foreground mb-8">
-          {sent
-            ? "Revisá tu email para continuar."
-            : "Ingresá a tu evaluación y a las conversaciones de tu equipo."}
-        </p>
-        {signedIn ? (
-          <div role="status" className="space-y-5">
-            <p>Ya ingresaste. Te estamos llevando a la plataforma…</p>
-            <Button
-              onClick={() => {
-                window.location.replace("/");
-              }}
-            >
-              Entrar a la plataforma
-              <ArrowRight />
-            </Button>
-          </div>
-        ) : sent ? (
-          <div role="status" className="space-y-5">
-            <Mail className="text-primary" />
-            <p>
-              Si tu cuenta está habilitada, vas a recibir un link en{" "}
-              <strong className="break-all">{email}</strong>.
-            </p>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                void send();
-              }}
-            >
-              <Mail />
-              {busy ? "Enviando…" : "Enviar un nuevo link"}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSent(false);
-              }}
-            >
-              Usar otro email
-            </Button>
-          </div>
-        ) : (
-          <form
-            className="space-y-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void signIn();
-            }}
-          >
-            <div>
-              <label htmlFor="login-email" className="form-label">
-                Email
-              </label>
-              <Input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                }}
-              />
-            </div>
-            <div>
-              <label htmlFor="login-password" className="form-label">
-                Contraseña
-              </label>
-              <Input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                }}
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Ingresando…" : "Ingresar"}
-              <ArrowRight />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              disabled={busy || email.trim() === ""}
-              onClick={() => {
-                void send();
-              }}
-            >
-              <Mail />
-              Recibir link de ingreso por email
-            </Button>
-          </form>
-        )}
-        {error !== "" && (
-          <p role="alert" className="text-destructive mt-5">
-            {error}
+    <main className="auth-page">
+      <section className="auth-brand-panel" aria-label="Workana">
+        <WorkanaLogo inverse className="auth-logo" />
+        <div className="auth-brand-copy">
+          <p className="auth-kicker">PEOPLE & CULTURE</p>
+          <p className="auth-brand-title">El crecimiento es compartido.</p>
+          <p className="auth-brand-subtitle">Una conversación a la vez.</p>
+        </div>
+        <WorkanaRing className="auth-ring" />
+        <p className="auth-brand-footer">Workana · Ciclo Q4 2026</p>
+      </section>
+      <section className="auth-form-panel" aria-label="Ingreso a Pirámide de Skills">
+        <div className="auth-form-content">
+          <p className="eyebrow">CICLO Q4 2026</p>
+          <h1 className="auth-title">Pirámide de Skills</h1>
+          <p className="auth-description">
+            {sent
+              ? "Revisá tu email para continuar."
+              : "Ingresá a tu evaluación y a las conversaciones de tu equipo."}
           </p>
-        )}
-      </div>
+          {signedIn ? (
+            <div role="status" className="space-y-5">
+              <p>Ya ingresaste. Te estamos llevando a la plataforma…</p>
+              <Button
+                onClick={() => {
+                  window.location.replace("/");
+                }}
+              >
+                Entrar a la plataforma
+                <ArrowRight />
+              </Button>
+            </div>
+          ) : sent ? (
+            <div role="status" className="space-y-5">
+              <Mail className="text-primary" />
+              <p>
+                Si tu cuenta está habilitada, vas a recibir un link en{" "}
+                <strong className="break-all">{email}</strong>.
+              </p>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  void send();
+                }}
+              >
+                <Mail />
+                {busy ? "Enviando…" : "Enviar un nuevo link"}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSent(false);
+                }}
+              >
+                Usar otro email
+              </Button>
+            </div>
+          ) : (
+            <form
+              className="space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void signIn();
+              }}
+            >
+              <div>
+                <label htmlFor="login-email" className="form-label">
+                  Email
+                </label>
+                <Input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                  }}
+                />
+              </div>
+              <div>
+                <label htmlFor="login-password" className="form-label">
+                  Contraseña
+                </label>
+                <Input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                  }}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy ? "Ingresando…" : "Ingresar"}
+                <ArrowRight />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={busy || email.trim() === ""}
+                onClick={() => {
+                  void send();
+                }}
+              >
+                <Mail />
+                Recibir link de ingreso por email
+              </Button>
+            </form>
+          )}
+          {error !== "" && (
+            <p role="alert" className="text-destructive mt-5">
+              {error}
+            </p>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

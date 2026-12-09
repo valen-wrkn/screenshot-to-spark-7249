@@ -10,7 +10,6 @@ import {
   ChartNoAxesCombined,
   Settings2,
   BellRing,
-  Layers3,
   Menu,
   X,
   ClipboardCheck,
@@ -31,6 +30,7 @@ import { useSkills } from "./context";
 import { Avatar } from "./shared";
 import { canSeeTalent } from "./model";
 import { ChangePasswordButton, SignOutButton } from "./auth";
+import { WorkanaLogo, WorkanaRing } from "./brand";
 
 const mainNav = [
   { to: "/", label: "Inicio", icon: House },
@@ -91,15 +91,9 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         />
       )}
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-        <Link to="/" className="brand">
-          <span className="brand-mark">
-            <Layers3 size={25} strokeWidth={1.7} />
-          </span>
-          <span>
-            Pirámide
-            <br />
-            <strong>de Skills</strong>
-          </span>
+        <Link to="/" className="brand" aria-label="Workana · Pirámide de Skills">
+          <WorkanaLogo inverse className="brand-logo" />
+          <span className="brand-product">Pirámide de Skills</span>
         </Link>
         <Button
           variant="ghost"
@@ -182,7 +176,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         <div className="sidebar-bottom">
           <div className="sidebar-cycle-info">
             <span className="tiny-pyramid">
-              <Layers3 size={19} />
+              <WorkanaRing />
             </span>
             <div>
               <strong>El crecimiento es compartido.</strong>
@@ -328,7 +322,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         )}
         <main className="page-content">{children}</main>
         <footer className="app-footer">
-          <span>Pirámide de Skills</span>
+          <span>Workana · Pirámide de Skills</span>
           <span>Q4 2026 · People & Culture</span>
         </footer>
       </div>

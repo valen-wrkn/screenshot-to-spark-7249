@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Apply the official Workana identity across the app: logos, ring favicon, brand colours and typography; lint, 65 tests and signed-out desktop/mobile visuals passed.
 - [x] Add transcript upload/paste and AI conclusions, highlights and agreements to the feedback conversation, with review before saving.
 - [x] Resolve Fathom source choice: upload or paste exported transcripts, without connecting Fathom accounts.
 - [x] Verify feedback authorization rules, real AI generation, isolated review/apply interactions and mobile layout; lint passed and all 38 tests passed.

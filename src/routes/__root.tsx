@@ -86,10 +86,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Pirámide de Skills · Q4 2026" },
-      { name: "description", content: "Ciclo de evaluación de desempeño Q4 2026." },
-      { property: "og:title", content: "Pirámide de Skills" },
-      { property: "og:description", content: "Ciclo de evaluación de desempeño Q4 2026." },
+      { title: "Workana · Pirámide de Skills" },
+      {
+        name: "description",
+        content: "Ciclo de evaluación de desempeño Q4 2026 de Workana.",
+      },
+      { property: "og:title", content: "Workana · Pirámide de Skills" },
+      {
+        property: "og:description",
+        content: "Ciclo de evaluación de desempeño Q4 2026 de Workana.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -98,10 +104,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Poppins:wght@400;500;600;700&display=swap",
       },
     ],
   }),
