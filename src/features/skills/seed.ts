@@ -84,6 +84,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -116,6 +117,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "EE",
       la: "ME",
@@ -148,6 +150,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -178,6 +181,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -208,6 +212,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "EE",
       la: "EE",
@@ -244,6 +249,7 @@ export const initialPeople: Array<Person> = [
     talent: "bet",
     betStart: "2026-11-02",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "BE",
       la: "BE",
@@ -281,6 +287,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -317,6 +324,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
     },
@@ -343,6 +351,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -371,6 +380,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "BE",
       la: "ME",
@@ -399,6 +409,7 @@ export const initialPeople: Array<Person> = [
     talent: "top",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "EE",
       la: "EE",
@@ -441,6 +452,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "EE",
       la: "EE",
@@ -471,6 +483,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -501,6 +514,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -529,6 +543,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -557,6 +572,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {},
     selfRatings: {},
     evidence: {},
@@ -581,6 +597,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -617,6 +634,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "BE",
@@ -645,6 +663,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "ME",
       la: "ME",
@@ -673,6 +692,7 @@ export const initialPeople: Array<Person> = [
     talent: "",
     betStart: "",
     active: true,
+    leaderEvidence: {},
     leaderRatings: {
       e2e: "EE",
       la: "ME",

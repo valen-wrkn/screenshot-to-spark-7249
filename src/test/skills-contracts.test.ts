@@ -7,7 +7,7 @@ describe("Persisted evaluation inputs", () => {
       mutationInput.safeParse({
         viewerId: null,
         personId: "11",
-        action: { kind: "leader", ratings: { e2e: "EE" } },
+        action: { kind: "leader", ratings: { e2e: "EE" }, evidence: { e2e: "Cerró el proyecto." } },
       }).success,
     ).toBe(true);
     expect(

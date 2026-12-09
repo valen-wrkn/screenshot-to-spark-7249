@@ -35,6 +35,7 @@ import {
   ratingsComplete,
   ratingNames,
   ratingOptions,
+  missingLeaderEvidence,
   skillsFor,
   visibleTalent,
 } from "./model";
@@ -85,6 +86,8 @@ export function RatingChooser({
 function LeaderEvaluation({ person }: { person: Person }): ReactElement {
   const { skills, updatePerson, savePerson, saving } = useSkills();
   const applicable = skillsFor(person, skills);
+  const [checked, setChecked] = useState(false);
+  const missing = missingLeaderEvidence(person.leaderRatings, person.leaderEvidence);
   return (
     <>
       <div className="section-heading">
@@ -112,6 +115,28 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
               });
             }}
           />
+          <div className="evidence-field">
+            <label className="form-label" htmlFor={`leader-evidence-${skill.key}`}>
+              Evidencia y ejemplos de esta calificación · Obligatorio
+            </label>
+            <Textarea
+              id={`leader-evidence-${skill.key}`}
+              placeholder="Contá situaciones concretas por las que este skill está en ese nivel."
+              value={person.leaderEvidence[skill.key] ?? ""}
+              maxLength={10_000}
+              aria-invalid={checked && missing.includes(skill.key)}
+              onChange={(event) => {
+                updatePerson(person.id, {
+                  leaderEvidence: { ...person.leaderEvidence, [skill.key]: event.target.value },
+                });
+              }}
+            />
+            {checked && missing.includes(skill.key) && (
+              <p role="alert" className="mt-2 text-sm text-destructive">
+                Contá la evidencia o los ejemplos antes de guardar.
+              </p>
+            )}
+          </div>
         </section>
       ))}
       <div className="form-actions">
@@ -119,9 +144,13 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
         <Button
           disabled={saving}
           onClick={() => {
+            setChecked(true);
+            if (missing.length > 0) {
+              return;
+            }
             void savePerson(
               person.id,
-              { kind: "leader", ratings: person.leaderRatings },
+              { kind: "leader", ratings: person.leaderRatings, evidence: person.leaderEvidence },
               `Evaluación de ${person.name} guardada.`,
             );
           }}
@@ -189,6 +218,9 @@ export function Comparison({ person }: { person: Person }): ReactElement {
                     <>
                       <td>
                         <RatingBadge rating={leaderRating} />
+                        {(person.leaderEvidence[skill.key] ?? "") !== "" && (
+                          <p className="mt-2">{person.leaderEvidence[skill.key]}</p>
+                        )}
                       </td>
                       <td>
                         {selfRating === undefined || leaderRating === undefined ? (

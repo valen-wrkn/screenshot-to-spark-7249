@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database, Tables } from "@/integrations/supabase/types";
+import { missingLeaderEvidence } from "./model";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
 import { betGoals, betRatings, betProgress, betContacts } from "./bets-model";
@@ -54,6 +55,7 @@ function personFromRow(
     talent: "",
     betStart: "",
     leaderRatings: {},
+    leaderEvidence: {},
     selfRatings: {},
     evidence: {},
     submitted: "",
@@ -128,6 +130,7 @@ export async function readSnapshot(
     const person = personMap.get(row.persona_id);
     if (person !== undefined) {
       person.leaderRatings[row.skill] = row.calificacion;
+      person.leaderEvidence[row.skill] = row.evidencia;
     }
   }
   for (const row of selfEvaluations.data ?? []) {
@@ -291,9 +294,17 @@ export async function persistAction(
   action: SaveAction,
 ): Promise<void> {
   if (action.kind === "leader") {
-    const rows = ratingRows(personId, action.ratings);
+    const rows = ratingRows(personId, action.ratings).map((row) => ({
+      persona_id: row.persona_id,
+      skill: row.skill,
+      calificacion: row.calificacion,
+      evidencia: (action.evidence[row.skill] ?? "").trim(),
+    }));
     if (rows.length === 0) {
       throw new Error("Calificá al menos un skill.");
+    }
+    if (missingLeaderEvidence(action.ratings, action.evidence).length > 0) {
+      throw new Error("Contá la evidencia o los ejemplos de cada skill que calificaste.");
     }
     const { error } = await client.from("evaluaciones").upsert(rows);
     if (error !== null) {

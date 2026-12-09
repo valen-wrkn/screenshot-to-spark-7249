@@ -1,0 +1,1 @@
+ALTER TABLE public.evaluaciones ADD COLUMN evidencia text NOT NULL DEFAULT '' CHECK (char_length(evidencia) <= 10000);

@@ -10,7 +10,7 @@ export const mutationInput = z.object({
   viewerId: z.string().nullable(),
   personId: z.string(),
   action: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("leader"), ratings }),
+    z.object({ kind: z.literal("leader"), ratings, evidence }),
     z.object({ kind: z.literal("self"), ratings, evidence, submit: z.boolean() }),
     z.object({
       kind: z.literal("conversation"),

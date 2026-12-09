@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Leader evaluation: mandatory evidence text per rated skill, stored with the rating and shown in the comparison; rule tested, not yet seen in a signed-in session.
 - [x] Feedback AI: summary scoped to the conversation's person only, written as the leader speaking to them, with what works, improvements, decisions, next development step and agreements; verified with a real three-person transcript.
 - [x] Apply the official Workana identity across the app: logos, ring favicon, brand colours and typography; lint, 65 tests and signed-out desktop/mobile visuals passed.
 - [x] Add transcript upload/paste and AI conclusions, highlights and agreements to the feedback conversation, with review before saving.

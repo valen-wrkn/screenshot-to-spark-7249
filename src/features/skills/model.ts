@@ -35,6 +35,7 @@ export interface Person {
   betStart: string;
   active: boolean;
   leaderRatings: Ratings;
+  leaderEvidence: Partial<Record<SkillKey, string>>;
   selfRatings: Ratings;
   evidence: Partial<Record<SkillKey, string>>;
   submitted: string;
@@ -70,6 +71,20 @@ export function ratingsComplete(
   ratings: Ratings,
 ): boolean {
   return skillsFor(person, skills).every((skill) => ratings[skill.key] !== undefined);
+}
+
+export function missingLeaderEvidence(
+  ratings: Ratings,
+  evidence: Partial<Record<SkillKey, string>>,
+): Array<SkillKey> {
+  const keys: ReadonlyArray<SkillKey> = ["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"];
+  const rated: Array<SkillKey> = [];
+  for (const key of keys) {
+    if (ratings[key] !== undefined && (evidence[key] ?? "").trim() === "") {
+      rated.push(key);
+    }
+  }
+  return rated;
 }
 
 export function teamFor(viewer: Person, people: ReadonlyArray<Person>): Array<Person> {
