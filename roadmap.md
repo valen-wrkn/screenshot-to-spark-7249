@@ -27,3 +27,5 @@
 - [x] Pilot: add Tomás (tomas@workana.com) as superadmin, email + password sign-in with in-app password change, verified signed in as Tomás on Bets.
 - [x] Publish requested for the pilot at https://screenshot-to-spark-7249.lovable.app.
 - [ ] Later: third superadmin email and Google sign-in (user chose Google; needs Google provider configured in Supabase).
+- [x] Load the 48 real people from planilla-personas_1.xlsx, replacing fictional data and accounts; Maico Perez added as third superadmin with a password account.
+- [ ] Mark the 15 people flagged «bet» as Bets pending opening and show them on the Bets screen so the user can add start date, plan and goals.
