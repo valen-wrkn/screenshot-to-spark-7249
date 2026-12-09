@@ -13,7 +13,7 @@ export const analyzeFeedback = createServerFn({ method: "POST" })
       client.rpc("can_manage", { target: data.personId }),
       client.rpc("viewer_role"),
       client.rpc("effective_persona"),
-      client.from("personas").select("id,activa").eq("id", data.personId).maybeSingle(),
+      client.from("personas").select("id,activa,nombre,rol").eq("id", data.personId).maybeSingle(),
     ]);
     if (
       permission.error !== null ||
@@ -36,5 +36,8 @@ export const analyzeFeedback = createServerFn({ method: "POST" })
       throw new Error("No tenés permiso para analizar la conversación de esta persona.");
     }
     const { generateFeedbackSummary } = await import("./feedback-ai.server");
-    return generateFeedbackSummary(data.transcript);
+    return generateFeedbackSummary(data.transcript, {
+      name: person.data.nombre,
+      position: person.data.rol,
+    });
   });

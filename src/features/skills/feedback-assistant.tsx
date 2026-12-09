@@ -4,14 +4,16 @@ import { FileText, LoaderCircle, Sparkles, Upload, Check, X } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { transcriptFileError, transcriptInput } from "./feedback-ai";
+import { feedbackSections, transcriptFileError, transcriptInput } from "./feedback-ai";
 import type { FeedbackSummary } from "./feedback-ai";
 
 export function FeedbackAssistant({
   analyze,
   apply,
   disabled,
+  personName,
 }: {
+  personName: string;
   analyze: (transcript: string) => Promise<FeedbackSummary>;
   apply: (summary: FeedbackSummary) => boolean;
   disabled: boolean;
@@ -140,6 +142,9 @@ export function FeedbackAssistant({
           }}
         />
         <p className="mt-2 text-xs text-muted-foreground">
+          Si la transcripción habla de varias personas, el resumen toma solo lo de {personName}.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
           TXT, MD, VTT o SRT · Máximo 750 KB / 180.000 caracteres
         </p>
       </div>
@@ -172,7 +177,7 @@ export function FeedbackAssistant({
       </Button>
       {loading && (
         <p role="status" className="text-sm text-muted-foreground">
-          Preparando conclusiones, highlights y acuerdos…
+          Buscando lo que se habló de {personName} y armando su feedback…
         </p>
       )}
       {error !== "" && (
@@ -183,7 +188,7 @@ export function FeedbackAssistant({
       {summary !== null && (
         <div className="space-y-4 border-t border-border pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-semibold">Resumen propuesto · Pendiente de revisión</h4>
+            <h4 className="font-semibold">Feedback para {personName} · Pendiente de revisión</h4>
             <Button
               type="button"
               variant="ghost"
@@ -199,50 +204,26 @@ export function FeedbackAssistant({
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            Puede contener errores. Revisá los acuerdos, responsables y fechas antes de guardarlos.
+            Solo incluye lo que se habló de {personName}, escrito como se lo dirías vos. Puede
+            contener errores: revisalo antes de guardarlo.
           </p>
-          <div>
-            <label className="form-label" htmlFor="ai-conclusions">
-              Conclusiones
-            </label>
-            <Textarea
-              id="ai-conclusions"
-              value={summary.conclusions}
-              maxLength={3000}
-              disabled={locked}
-              onChange={(event) => {
-                setSummary({ ...summary, conclusions: event.target.value });
-              }}
-            />
-          </div>
-          <div>
-            <label className="form-label" htmlFor="ai-highlights">
-              Highlights
-            </label>
-            <Textarea
-              id="ai-highlights"
-              value={summary.highlights}
-              maxLength={3000}
-              disabled={locked}
-              onChange={(event) => {
-                setSummary({ ...summary, highlights: event.target.value });
-              }}
-            />
-          </div>
-          <div>
-            <label className="form-label" htmlFor="ai-agreements">
-              Acuerdos y próximos pasos
-            </label>
-            <Textarea
-              id="ai-agreements"
-              value={summary.agreements}
-              maxLength={8000}
-              disabled={locked}
-              onChange={(event) => {
-                setSummary({ ...summary, agreements: event.target.value });
-              }}
-            />
-          </div>
+          {feedbackSections.map((section) => (
+            <div key={section.key}>
+              <label className="form-label" htmlFor={`ai-${section.key}`}>
+                {section.label}
+              </label>
+              <Textarea
+                id={`ai-${section.key}`}
+                value={summary[section.key]}
+                maxLength={section.key === "agreements" ? 5000 : 3000}
+                rows={4}
+                disabled={locked}
+                onChange={(event) => {
+                  setSummary({ ...summary, [section.key]: event.target.value });
+                }}
+              />
+            </div>
+          ))}
           <Button
             type="button"
             variant="outline"

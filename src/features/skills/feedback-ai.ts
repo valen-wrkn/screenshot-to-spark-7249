@@ -9,12 +9,35 @@ export const transcriptInput = z.object({
 });
 
 export const feedbackSummarySchema = z.object({
-  conclusions: z.string().max(3000),
-  highlights: z.string().max(3000),
-  agreements: z.string().max(8000),
+  working: z.string().max(3000),
+  improvements: z.string().max(3000),
+  decisions: z.string().max(3000),
+  nextStep: z.string().max(3000),
+  agreements: z.string().max(5000),
 });
 
 export type FeedbackSummary = z.infer<typeof feedbackSummarySchema>;
+
+export const feedbackSections: ReadonlyArray<{ key: keyof FeedbackSummary; label: string }> = [
+  { key: "working", label: "Lo que funciona" },
+  { key: "improvements", label: "Lo que hay que mejorar" },
+  { key: "decisions", label: "Decisiones" },
+  { key: "nextStep", label: "Próximo paso de desarrollo" },
+  { key: "agreements", label: "Acuerdos" },
+];
+
+export const feedbackOutputSchema = feedbackSummarySchema.extend({ mentioned: z.boolean() });
+
+export type FeedbackOutput = z.infer<typeof feedbackOutputSchema>;
+
+export function summaryForPerson(output: FeedbackOutput, personName: string): FeedbackSummary {
+  if (!output.mentioned) {
+    throw new Error(
+      `La transcripción no habla de ${personName}. Revisá que sea la conversación correcta.`,
+    );
+  }
+  return feedbackSummarySchema.parse(output);
+}
 
 type ConversationText = Pick<Conversation, "notes" | "agreements">;
 
@@ -38,8 +61,8 @@ export function canAnalyzeFeedback(scope: FeedbackAnalysisScope): boolean {
 
 export function summaryToConversation(summary: FeedbackSummary): ConversationText {
   return {
-    notes: `Conclusiones\n${summary.conclusions}\n\nHighlights\n${summary.highlights}`,
-    agreements: summary.agreements,
+    notes: `Lo que funciona\n${summary.working}\n\nLo que hay que mejorar\n${summary.improvements}\n\nDecisiones\n${summary.decisions}`,
+    agreements: `Próximo paso de desarrollo\n${summary.nextStep}\n\nAcuerdos\n${summary.agreements}`,
   };
 }
 

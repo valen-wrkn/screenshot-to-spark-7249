@@ -270,6 +270,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
       >
         <FeedbackAssistant
           disabled={saving || !person.active}
+          personName={person.name}
           analyze={(transcript) =>
             analyze({
               data: {

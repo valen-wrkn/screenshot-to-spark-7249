@@ -6,9 +6,11 @@ import type { FeedbackSummary } from "@/features/skills/feedback-ai";
 const transcript =
   "Líder: ¿Qué acordamos? Diego: Enviaré el plan el viernes y lo revisaremos el lunes.";
 const summary: FeedbackSummary = {
-  conclusions: "Se alineó el plan.",
-  highlights: "Diego preparará el plan.",
-  agreements: "Diego enviará el plan el viernes.",
+  working: "Destrabaste la entrega con el equipo.",
+  improvements: "Tenés que anticipar los riesgos.",
+  decisions: "Sos el dueño del plan de lanzamiento.",
+  nextStep: "Liderar la próxima planificación.",
+  agreements: "Enviás el plan el viernes.",
 };
 afterEach(cleanup);
 
@@ -16,7 +18,9 @@ describe("Feedback review workflow", () => {
   it("requires consent and explicit acceptance of edited conclusions before touching the draft", async () => {
     const analyze = vi.fn<(text: string) => Promise<FeedbackSummary>>().mockResolvedValue(summary);
     const apply = vi.fn<(result: FeedbackSummary) => boolean>().mockReturnValue(true);
-    render(<FeedbackAssistant analyze={analyze} apply={apply} disabled={false} />);
+    render(
+      <FeedbackAssistant personName="Diego" analyze={analyze} apply={apply} disabled={false} />,
+    );
     fireEvent.change(screen.getByLabelText("Transcripción · Fathom u otra fuente"), {
       target: { value: transcript },
     });
@@ -27,13 +31,13 @@ describe("Feedback review workflow", () => {
     await waitFor(() => {
       expect(analyze).toHaveBeenCalledWith(transcript);
     });
-    const conclusions = await screen.findByLabelText("Conclusiones");
+    const working = await screen.findByLabelText("Lo que funciona");
     expect(apply).not.toHaveBeenCalled();
-    fireEvent.change(conclusions, { target: { value: "Conclusión revisada por el líder." } });
+    fireEvent.change(working, { target: { value: "Fortaleza revisada por el líder." } });
     fireEvent.click(screen.getByRole("button", { name: "Agregar al registro" }));
     expect(apply).toHaveBeenCalledExactlyOnceWith({
       ...summary,
-      conclusions: "Conclusión revisada por el líder.",
+      working: "Fortaleza revisada por el líder.",
     });
   });
   it("keeps the transcript and leaves the draft unchanged when analysis fails", async () => {
@@ -41,7 +45,9 @@ describe("Feedback review workflow", () => {
       .fn<(text: string) => Promise<FeedbackSummary>>()
       .mockRejectedValue(new Error("Servicio no disponible"));
     const apply = vi.fn<(result: FeedbackSummary) => boolean>().mockReturnValue(true);
-    render(<FeedbackAssistant analyze={analyze} apply={apply} disabled={false} />);
+    render(
+      <FeedbackAssistant personName="Diego" analyze={analyze} apply={apply} disabled={false} />,
+    );
     fireEvent.change(screen.getByLabelText("Transcripción · Fathom u otra fuente"), {
       target: { value: transcript },
     });
