@@ -9,6 +9,9 @@ import {
   canSeeTalent,
   canShareFeedback,
   cycleProgress,
+  cycleStepNames,
+  cycleSteps,
+  selfEvaluationEnabled,
   ratingsComplete,
   skillsFor,
   teamFor,
@@ -122,8 +125,14 @@ describe("Evaluation rules", () => {
     expect(betDecision("2026-11-02")).toBe("2027-01-31");
     expect(betDays("2026-11-02", "2027-03-01")).toBe(90);
   });
-  it("Diego completed all four steps and Joaquín only three", () => {
-    expect(cycleProgress(person("Diego Fuentes"), initialSkills)).toBe(4);
-    expect(cycleProgress(person("Joaquín Mena"), initialSkills)).toBe(3);
+  it("the self evaluation is paused: the cycle is leader evaluation, conversation and sharing", () => {
+    expect(selfEvaluationEnabled).toBe(false);
+    expect(cycleStepNames).toEqual([
+      "Evaluación del líder",
+      "Conversación 1:1",
+      "Devolución compartida",
+    ]);
+    expect(cycleSteps(person("Diego Fuentes"), initialSkills)).toEqual([true, true, true]);
+    expect(cycleProgress(person("Joaquín Mena"), initialSkills)).toBe(2);
   });
 });

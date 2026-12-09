@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useSkills } from "./context";
-import { cycleSteps, teamFor } from "./model";
+import { cycleStepNames, cycleSteps, selfEvaluationEnabled, teamFor } from "./model";
 import { Avatar, PageTitle, Restricted } from "./shared";
 
 export function CyclePage(): ReactElement {
@@ -30,7 +30,7 @@ export function CyclePage(): ReactElement {
       <PageTitle
         eyebrow="SEGUIMIENTO DEL CICLO"
         title="Cada paso cuenta"
-        description="El avance por líder, desde la autoevaluación hasta la devolución."
+        description="El avance por líder, paso a paso hasta la devolución."
         action={<span className="cycle-pill">Q4 2026 · En curso</span>}
       />
       <div className="table-section">
@@ -39,10 +39,9 @@ export function CyclePage(): ReactElement {
             <thead>
               <tr>
                 <th>Líder / alcance</th>
-                <th>Autoevaluación</th>
-                <th>Evaluación del líder</th>
-                <th>Conversación 1:1</th>
-                <th>Devolución</th>
+                {cycleStepNames.map((name) => (
+                  <th key={name}>{name}</th>
+                ))}
                 <th>Recordatorio</th>
               </tr>
             </thead>
@@ -65,12 +64,12 @@ export function CyclePage(): ReactElement {
                         </div>
                       </div>
                     </td>
-                    {[0, 1, 2, 3].map((step) => {
+                    {cycleStepNames.map((name, step) => {
                       const complete = team.filter(
                         (person) => cycleSteps(person, skills)[step] === true,
                       ).length;
                       return (
-                        <td key={step}>
+                        <td key={name}>
                           <span>
                             {complete} de {team.length}
                           </span>
@@ -78,7 +77,7 @@ export function CyclePage(): ReactElement {
                             <progress
                               max={Math.max(1, team.length)}
                               value={complete}
-                              aria-label={`Paso ${step + 1} de ${leader.name}`}
+                              aria-label={`${name} de ${leader.name}`}
                             />
                           </div>
                         </td>
@@ -106,8 +105,8 @@ export function CyclePage(): ReactElement {
         </div>
       </div>
       <div className="info-band">
-        <strong>Un ciclo, cuatro momentos</strong>
-        <p>Autoevaluación · Evaluación del líder · Conversación 1:1 · Devolución compartida</p>
+        <strong>Los momentos del ciclo</strong>
+        <p>{cycleStepNames.join(" · ")}</p>
       </div>
     </>
   );
@@ -195,7 +194,7 @@ export function UsersPage(): ReactElement {
   );
 }
 
-const reminderDefinitions = [
+const allReminders = [
   {
     id: "self",
     title: "Autoevaluación pendiente",
@@ -242,14 +241,18 @@ const reminderDefinitions = [
     cadence: "A superadmin y líderes · Viernes",
     icon: ChartNoAxesCombined,
     message:
-      "Hola, {nombre}. Tu resumen del ciclo Q4 2026 está listo: revisá las autoevaluaciones, evaluaciones y conversaciones pendientes de tu equipo.",
+      "Hola, {nombre}. Tu resumen del ciclo Q4 2026 está listo: revisá las evaluaciones y conversaciones pendientes de tu equipo.",
   },
 ];
+
+const reminderDefinitions = allReminders.filter(
+  (reminder) => selfEvaluationEnabled || reminder.id !== "self",
+);
 
 export function RemindersPage(): ReactElement {
   const { viewer, notify } = useSkills();
   const [enabled, setEnabled] = useState(reminderDefinitions.map((reminder) => reminder.id));
-  const [preview, setPreview] = useState("self");
+  const [preview, setPreview] = useState(reminderDefinitions[0]?.id ?? "");
   if (viewer.role !== "superadmin") {
     return <Restricted />;
   }

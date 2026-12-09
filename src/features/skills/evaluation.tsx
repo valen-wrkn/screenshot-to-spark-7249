@@ -30,12 +30,14 @@ import {
   canShareFeedback,
   candidate,
   cycleProgress,
+  cycleStepNames,
   formatDate,
   levelNames,
   ratingsComplete,
   ratingNames,
   ratingOptions,
   missingLeaderEvidence,
+  selfEvaluationEnabled,
   skillsFor,
   visibleTalent,
 } from "./model";
@@ -501,7 +503,7 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
       <div className="evaluation-tabs" role="tablist" aria-label="Ficha de persona">
         {[
           { id: "leader", label: "Evaluación del líder" },
-          { id: "self", label: "Autoevaluación" },
+          ...(selfEvaluationEnabled ? [{ id: "self", label: "Autoevaluación" }] : []),
           { id: "conversation", label: "Conversación 1:1" },
         ].map((item) => (
           <Button
@@ -590,18 +592,28 @@ export function MyEvaluation(): ReactElement {
         eyebrow="MI CRECIMIENTO"
         title="Mi evaluación"
         description={`${viewer.job} · Nivel ${viewer.level} · ${levelNames[viewer.level]}`}
-        action={<span className="cycle-pill">{cycleProgress(viewer, skills)} de 4 pasos</span>}
+        action={
+          <span className="cycle-pill">
+            {cycleProgress(viewer, skills)} de {cycleStepNames.length} pasos
+          </span>
+        }
       />
       <CycleStepper person={viewer} />
-      <SelfEvaluation key={viewer.id} person={viewer} />
-      {viewer.submitted !== "" && !viewer.conversation.shared && <Comparison person={viewer} />}
+      {selfEvaluationEnabled && <SelfEvaluation key={viewer.id} person={viewer} />}
+      {selfEvaluationEnabled && viewer.submitted !== "" && !viewer.conversation.shared && (
+        <Comparison person={viewer} />
+      )}
       {viewer.conversation.shared ? (
         <>
           <div className="info-band">
             <strong>Tu devolución ya está compartida</strong>
             <p>Conversación del {formatDate(viewer.conversation.date)}</p>
           </div>
-          <Comparison person={viewer} />
+          {selfEvaluationEnabled ? (
+            <Comparison person={viewer} />
+          ) : (
+            <LeaderFeedback person={viewer} />
+          )}
           <div className="info-band">
             <strong>
               <MessageSquare size={15} className="inline mr-2" />
@@ -621,6 +633,46 @@ export function MyEvaluation(): ReactElement {
           </p>
         </div>
       )}
+    </>
+  );
+}
+
+function LeaderFeedback({ person }: { person: Person }): ReactElement {
+  const { skills } = useSkills();
+  return (
+    <>
+      <div className="section-heading">
+        <div>
+          <h2>La evaluación de tu líder</h2>
+          <p>Cómo te ve en cada skill, con sus ejemplos.</p>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table className="comparison">
+          <thead>
+            <tr>
+              <th>Skill</th>
+              <th>Calificación</th>
+              <th>Evidencia y ejemplos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {skillsFor(person, skills).map((skill) => (
+              <tr key={skill.key}>
+                <td>
+                  <strong>{skill.name}</strong>
+                </td>
+                <td>
+                  <RatingBadge rating={person.leaderRatings[skill.key]} />
+                </td>
+                <td>
+                  <p>{person.leaderEvidence[skill.key] ?? "Sin evidencia registrada."}</p>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

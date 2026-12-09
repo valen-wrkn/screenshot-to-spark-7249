@@ -39,3 +39,5 @@
 
 - [x] Leader proposes a Bet (type, rationale, goals, plan) and People confirms or discards it; database-enforced, «Propuestos» section; verified in the browser as Matías and Maico on «Prueba Finance» (test Bets removed afterwards).
 - [ ] Waiting on user: People review guide (not attached yet) to align Bet fields and help texts; and whether «nueva posición» is for an existing person or someone not yet loaded.
+- [x] Pause self-evaluation: cycle is leader evaluation, conversation and sharing; hidden for everyone and rejected on save; rules tested and seen in the browser.
+- [ ] Offered, not requested yet: real notification to People when a leader proposes a Bet, and to the person when feedback is shared (Slack is simulated today).

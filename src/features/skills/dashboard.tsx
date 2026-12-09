@@ -32,6 +32,9 @@ import {
   cycleProgress,
   levelNames,
   levelOptions,
+  cycleStepNames,
+  selfEvaluationEnabled,
+  ratingsComplete,
 } from "./model";
 import type { Level } from "./model";
 
@@ -63,6 +66,9 @@ export function Dashboard(): ReactElement {
   }
   const team = teamFor(viewer, people);
   const submitted = team.filter((person) => person.submitted !== "").length;
+  const evaluated = team.filter((person) =>
+    ratingsComplete(person, skills, person.leaderRatings),
+  ).length;
   const conversations = team.filter((person) => person.conversation.saved).length;
   const top = team.filter(
     (person) => visibleTalent(viewer, person, talentEnabled) && person.talent === "top",
@@ -82,10 +88,10 @@ export function Dashboard(): ReactElement {
       to: "/personas",
     },
     {
-      label: "Autoevaluaciones",
-      value: submitted,
+      label: selfEvaluationEnabled ? "Autoevaluaciones" : "Evaluaciones del líder",
+      value: selfEvaluationEnabled ? submitted : evaluated,
       total: `/ ${team.length}`,
-      foot: "Enviadas",
+      foot: selfEvaluationEnabled ? "Enviadas" : "Completas",
       icon: ClipboardCheck,
       tone: "",
       to: "/ciclo",
@@ -267,12 +273,7 @@ export function Dashboard(): ReactElement {
           </Button>
         </div>
         <div className="cycle-summary-grid">
-          {[
-            "Autoevaluación",
-            "Evaluación del líder",
-            "Conversación 1:1",
-            "Devolución compartida",
-          ].map((label, index) => {
+          {cycleStepNames.map((label, index) => {
             const completed = team.filter(
               (person) => cycleSteps(person, skills)[index] === true,
             ).length;

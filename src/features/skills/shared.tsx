@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, LockKeyhole } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { initials, visibleTalent, cycleSteps } from "./model";
+import { initials, visibleTalent, cycleSteps, cycleStepNames } from "./model";
 import type { Person, Rating } from "./model";
 import { useSkills } from "./context";
 
@@ -72,13 +72,15 @@ export function StepProgress({ person }: { person: Person }): ReactElement {
     <div className="step-progress">
       <div
         className="step-bars"
-        aria-label={`${steps.filter(Boolean).length} de 4 pasos completos`}
+        aria-label={`${steps.filter(Boolean).length} de ${steps.length} pasos completos`}
       >
         {steps.map((done, index) => (
           <span key={index} className={done ? "complete" : ""} />
         ))}
       </div>
-      <span>{steps.filter(Boolean).length} de 4</span>
+      <span>
+        {steps.filter(Boolean).length} de {steps.length}
+      </span>
     </div>
   );
 }
@@ -175,19 +177,17 @@ export function CycleStepper({ person }: { person: Person }): ReactElement {
   const steps = cycleSteps(person, skills);
   return (
     <div className="cycle-stepper">
-      {["Autoevaluación", "Evaluación del líder", "Conversación 1:1", "Devolución compartida"].map(
-        (label, index) => (
-          <div className={`cycle-step ${steps[index] === true ? "done" : ""}`} key={label}>
-            <span className="step-number">
-              {steps[index] === true ? <Check size={16} /> : index + 1}
-            </span>
-            <div>
-              <strong>{label}</strong>
-              <span>{steps[index] === true ? "Completado" : "Pendiente"}</span>
-            </div>
+      {cycleStepNames.map((label, index) => (
+        <div className={`cycle-step ${steps[index] === true ? "done" : ""}`} key={label}>
+          <span className="step-number">
+            {steps[index] === true ? <Check size={16} /> : index + 1}
+          </span>
+          <div>
+            <strong>{label}</strong>
+            <span>{steps[index] === true ? "Completado" : "Pendiente"}</span>
           </div>
-        ),
-      )}
+        </div>
+      ))}
     </div>
   );
 }

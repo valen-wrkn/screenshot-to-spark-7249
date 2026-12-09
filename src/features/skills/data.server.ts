@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database, Tables } from "@/integrations/supabase/types";
-import { missingLeaderEvidence } from "./model";
+import { missingLeaderEvidence, selfEvaluationEnabled } from "./model";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
 import type { SkillsSnapshot, SaveAction } from "./contracts";
 import {
@@ -325,6 +325,9 @@ export async function persistAction(
     return;
   }
   if (action.kind === "self") {
+    if (!selfEvaluationEnabled) {
+      throw new Error("La autoevaluación está en pausa en este ciclo.");
+    }
     const rows = ratingRows(personId, action.ratings).map((row) => ({
       persona_id: row.persona_id,
       skill: row.skill,

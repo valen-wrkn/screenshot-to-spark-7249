@@ -1,0 +1,1 @@
+- Gate every self-evaluation screen, step, reminder and write on `selfEvaluationEnabled` in `model.ts` and take step labels from `cycleStepNames`; one switch pauses or restores the step everywhere.

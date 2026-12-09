@@ -158,9 +158,18 @@ export function visibleTalent(
   return viewer.id !== person.id && canSeeTalent(viewer, enabled);
 }
 
+export const selfEvaluationEnabled: boolean = false;
+
+export const cycleStepNames: ReadonlyArray<string> = [
+  ...(selfEvaluationEnabled ? ["Autoevaluación"] : []),
+  "Evaluación del líder",
+  "Conversación 1:1",
+  "Devolución compartida",
+];
+
 export function cycleSteps(person: Person, skills: ReadonlyArray<Skill>): Array<boolean> {
   return [
-    person.submitted !== "",
+    ...(selfEvaluationEnabled ? [person.submitted !== ""] : []),
     ratingsComplete(person, skills, person.leaderRatings),
     person.conversation.saved,
     person.conversation.shared,
