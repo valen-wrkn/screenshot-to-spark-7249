@@ -30,7 +30,7 @@ import {
 import { useSkills } from "./context";
 import { Avatar } from "./shared";
 import { canSeeTalent } from "./model";
-import { SignOutButton } from "./auth";
+import { ChangePasswordButton, SignOutButton } from "./auth";
 
 const mainNav = [
   { to: "/", label: "Inicio", icon: House },
@@ -227,6 +227,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
           </div>
           <div className="topbar-right">
             <SignOutButton />
+            <ChangePasswordButton />
             <Button
               variant="ghost"
               size="icon"

@@ -17,3 +17,15 @@ export function hasFailedAuthLink(hash: string, search: string): boolean {
     query.has("error_code")
   );
 }
+
+export const MIN_PASSWORD_LENGTH = 10;
+
+export function passwordProblem(password: string, confirmation: string): string {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
+  }
+  if (password !== confirmation) {
+    return "Las dos contraseñas no coinciden.";
+  }
+  return "";
+}

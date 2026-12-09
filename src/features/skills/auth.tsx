@@ -1,13 +1,23 @@
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { Layers3, Mail, ArrowRight, LogOut } from "lucide-react";
+import { Layers3, Mail, ArrowRight, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { hasFailedAuthLink } from "./auth-events";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { hasFailedAuthLink, passwordProblem } from "./auth-events";
 
 export function AuthPage(): ReactElement {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -58,6 +68,26 @@ export function AuthPage(): ReactElement {
         setError(
           "No pudimos enviar el link. Revisá tu email o consultá a quien administra el ciclo.",
         );
+      }
+    } catch {
+      setError("No pudimos conectar. Volvé a intentar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function signIn(): Promise<void> {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (result.error === null) {
+        setSignedIn(true);
+        window.location.replace("/");
+      } else {
+        setError("El email o la contraseña no coinciden. Revisalos y volvé a intentar.");
       }
     } catch {
       setError("No pudimos conectar. Volvé a intentar.");
@@ -119,7 +149,7 @@ export function AuthPage(): ReactElement {
             className="space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
-              void send();
+              void signIn();
             }}
           >
             <div>
@@ -137,13 +167,36 @@ export function AuthPage(): ReactElement {
                 }}
               />
             </div>
+            <div>
+              <label htmlFor="login-password" className="form-label">
+                Contraseña
+              </label>
+              <Input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                }}
+              />
+            </div>
             <Button type="submit" className="w-full" disabled={busy}>
-              <Mail />
-              {busy ? "Enviando…" : "Recibir link de ingreso"}
+              {busy ? "Ingresando…" : "Ingresar"}
               <ArrowRight />
             </Button>
-            <Button variant="outline" className="w-full" disabled>
-              Ingresar con Google · Próximamente
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={busy || email.trim() === ""}
+              onClick={() => {
+                void send();
+              }}
+            >
+              <Mail />
+              Recibir link de ingreso por email
             </Button>
           </form>
         )}
@@ -200,5 +253,118 @@ export function SignOutButton(): ReactElement {
       </Button>
       {error !== "" && <span role="alert">{error}</span>}
     </>
+  );
+}
+
+export function ChangePasswordButton(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  async function save(): Promise<void> {
+    const problem = passwordProblem(password, confirmation);
+    if (problem !== "") {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.auth.updateUser({ password });
+      if (result.error === null) {
+        setDone(true);
+        setPassword("");
+        setConfirmation("");
+      } else {
+        setError("No se pudo cambiar la contraseña. Probá con otra más difícil de adivinar.");
+      }
+    } catch {
+      setError("No pudimos conectar. Volvé a intentar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setDone(false);
+        setError("");
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Cambiar contraseña"
+          aria-label="Cambiar contraseña"
+        >
+          <KeyRound size={17} />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Cambiar contraseña</DialogTitle>
+          <DialogDescription>
+            Elegí una contraseña de al menos 10 caracteres que no uses en otro lugar.
+          </DialogDescription>
+        </DialogHeader>
+        {done ? (
+          <p role="status">Listo. La próxima vez ingresá con tu nueva contraseña.</p>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <div>
+              <label htmlFor="new-password" className="form-label">
+                Nueva contraseña
+              </label>
+              <Input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                }}
+              />
+            </div>
+            <div>
+              <label htmlFor="confirm-password" className="form-label">
+                Repetí la contraseña
+              </label>
+              <Input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={confirmation}
+                onChange={(event) => {
+                  setConfirmation(event.target.value);
+                }}
+              />
+            </div>
+            {error !== "" && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Guardando…" : "Guardar contraseña"}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
