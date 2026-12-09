@@ -172,6 +172,10 @@ export function candidate(person: Person, skills: ReadonlyArray<Skill>): "top" |
   return "";
 }
 
+export function betPending(person: Person, openIds: ReadonlyArray<string>): boolean {
+  return person.active && person.talent === "bet" && !openIds.includes(person.id);
+}
+
 export function betDays(start: string, now: string): number {
   const elapsed = Math.floor((Date.parse(now) - Date.parse(start)) / 86_400_000);
   return Math.min(90, Math.max(0, elapsed));

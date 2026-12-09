@@ -31,7 +31,7 @@ use the editor.
 
 ## Prototype architecture
 
-- Keep skills domain rules, schemas and data mapping in `src/features/skills`; seed production data through database migrations and keep the fictional TypeScript seed only as test fixtures so authenticated screens never fall back to public demo data.
+- Keep skills domain rules, schemas and data mapping in `src/features/skills`; seed reference data such as skills through database migrations and keep the fictional TypeScript seed only as test fixtures so authenticated screens never fall back to public demo data.
 - Put cycle screens under the client-only `_authenticated` layout with a shared shell and initial TanStack Query loader; keep `/auth` public so magic links and hard refreshes hydrate the browser session before private reads.
 - Persist through authenticated TanStack server functions using the user-scoped client; keep elevated credentials out of ordinary reads so RLS remains the security boundary.
 - Keep role assignments in `user_roles` and link accounts to Personas by verified Auth identity/email, without profile records; privilege changes require database-validated superadmin access to prevent escalation.
@@ -69,3 +69,4 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+- Load people data the user supplies straight into the database, never through migrations or repo files; real names and emails stay out of version control and the fictional seed remains the only fixture.

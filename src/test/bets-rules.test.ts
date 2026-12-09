@@ -12,6 +12,7 @@ import {
   suggestOutcome,
 } from "@/features/skills/bets-model";
 import type { Bet, BetEvent } from "@/features/skills/bets-model";
+import { betPending } from "@/features/skills/model";
 import type { Person } from "@/features/skills/model";
 import { initialPeople } from "@/features/skills/seed";
 
@@ -228,5 +229,14 @@ describe("Private calendar invitations", () => {
     expect(ics).toContain("METHOD:CANCEL");
     expect(ics.match(/STATUS:CANCELLED/gu)?.length).toBe(7);
     expect(ics).not.toContain("BEGIN:VALARM");
+  });
+});
+
+describe("Bets pending opening", () => {
+  it("lists a person flagged for a Bet until their Bet is open", () => {
+    const flagged: Person = { ...person("6"), talent: "bet", betStart: "", active: true };
+    expect(betPending(flagged, [])).toBe(true);
+    expect(betPending(flagged, ["6"])).toBe(false);
+    expect(betPending({ ...flagged, talent: "" }, [])).toBe(false);
   });
 });

@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSkills } from "./context";
 import { Avatar, PageTitle, RatingBadge, Restricted } from "./shared";
-import { canSeeTalent, candidate, formatDate, teamFor } from "./model";
+import { betPending, canSeeTalent, candidate, formatDate, teamFor } from "./model";
 import type { Person, Ratings } from "./model";
 import {
   BET_TEST_MODE_ENABLED,
@@ -161,12 +161,16 @@ export function BetsPage(): ReactElement {
     return <Restricted />;
   }
   const active = bets.filter((bet) => bet.status === "seguimiento");
-  const candidates = teamFor(viewer, people).filter(
+  const openIds = active.map((bet) => bet.personId);
+  const visible = teamFor(viewer, people).filter(
+    (person) => person.id !== viewer.id && person.id !== actor.id,
+  );
+  const pending = visible.filter((person) => betPending(person, openIds));
+  const candidates = visible.filter(
     (person) =>
-      person.id !== viewer.id &&
-      person.id !== actor.id &&
       candidate(person, skills) === "bet" &&
-      !active.some((bet) => bet.personId === person.id),
+      !openIds.includes(person.id) &&
+      !betPending(person, openIds),
   );
   const groups = [
     { title: "En seguimiento", items: active.filter((bet) => !isDueDecision(bet, today)) },
@@ -187,6 +191,41 @@ export function BetsPage(): ReactElement {
         }
       />
       <BetTestClock />
+      {pending.length > 0 && (
+        <section className="bet-section">
+          <div className="section-heading">
+            <h2>Por abrir</h2>
+            <span className="skill-count">{pending.length}</span>
+          </div>
+          <div className="talent-list">
+            {pending.map((person) => {
+              const rated = skills.some((skill) => person.leaderRatings[skill.key] !== undefined);
+              return (
+                <article className="talent-person" key={person.id}>
+                  <div className="person-cell">
+                    <Avatar person={person} />
+                    <strong>{person.name}</strong>
+                  </div>
+                  <p>
+                    {rated
+                      ? "Falta completar fecha de inicio, objetivos y plan."
+                      : "Primero calificá sus skills en la ficha; después completá fecha, objetivos y plan."}
+                  </p>
+                  <div className="card-bottom">
+                    {rated && <OpenBetButton person={person} />}
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link to="/personas/$id" params={{ id: person.id }}>
+                        {rated ? "Ver ficha" : "Calificar skills"}
+                        <ArrowUpRight size={14} />
+                      </Link>
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <section className="bet-section">
         <div className="section-heading">
           <h2>Candidatos</h2>

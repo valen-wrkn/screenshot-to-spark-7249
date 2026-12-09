@@ -23,9 +23,9 @@
 - [x] Include simulated Slack reminder previews (user confirmed simulated).
 - [ ] Verify Bet screens inside a signed-in session (blocked: external backend cannot mint an agent session; requires the user's login).
 - [ ] Next (user's order): user tests the full Bet flow with her current login.
-- [ ] Then: Prompt 3 bulk data load for superadmin (template planilla-personas.xlsx delivered; waiting on the user to return it filled in).
+- [ ] Prompt 3 bulk-load screen for superadmins (not built; the first real load was done directly from the returned spreadsheet).
 - [x] Pilot: add Tomás (tomas@workana.com) as superadmin, email + password sign-in with in-app password change, verified signed in as Tomás on Bets.
 - [x] Publish requested for the pilot at https://screenshot-to-spark-7249.lovable.app.
-- [ ] Later: third superadmin email and Google sign-in (user chose Google; needs Google provider configured in Supabase).
+- [ ] Later: Google sign-in (user chose Google; needs Google provider configured in Supabase).
 - [x] Load the 48 real people from planilla-personas_1.xlsx, replacing fictional data and accounts; Maico Perez added as third superadmin with a password account.
-- [ ] Mark the 15 people flagged «bet» as Bets pending opening and show them on the Bets screen so the user can add start date, plan and goals.
+- [x] Mark the 15 people flagged «bet» as Bets pending opening, shown under «Por abrir» on the Bets screen; verified signed in as Maico (14 listed, his own hidden).
