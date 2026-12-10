@@ -8,7 +8,11 @@ import {
   canReadSelf,
   canSeeTalent,
   canShareFeedback,
+  currentCycle,
   cycleProgress,
+  cycleStatus,
+  leaderChoices,
+  profileProblem,
   cycleStepNames,
   cycleSteps,
   selfEvaluationEnabled,
@@ -17,7 +21,7 @@ import {
   teamFor,
   visibleTalent,
 } from "@/features/skills/model";
-import type { Person } from "@/features/skills/model";
+import type { Person, ProfileUpdate } from "@/features/skills/model";
 
 function person(name: string): Person {
   const found = initialPeople.find((item) => item.name === name);
@@ -134,5 +138,67 @@ describe("Evaluation rules", () => {
     ]);
     expect(cycleSteps(person("Diego Fuentes"), initialSkills)).toEqual([true, true, true]);
     expect(cycleProgress(person("Joaquín Mena"), initialSkills)).toBe(2);
+  });
+});
+
+function update(target: Person): ProfileUpdate {
+  return {
+    job: target.job,
+    area: target.area,
+    leaderId: initialPeople.find((item) => item.name === target.leader)?.id ?? "",
+    level: target.level,
+    role: target.role,
+  };
+}
+
+describe("People administration rules", () => {
+  const ana = person("Ana Duarte");
+  const leader = initialPeople.find((item) => item.role === "lider" && item.active);
+  if (leader === undefined) {
+    throw new Error("Missing leader fixture");
+  }
+  const report = initialPeople.find((item) => item.active && item.leader === leader.name);
+  if (report === undefined) {
+    throw new Error("Missing report fixture");
+  }
+  it("lets a superadmin move a person to a new team", () => {
+    expect(
+      profileProblem(report, { ...update(report), area: "Equipo nuevo" }, initialPeople, ana.id),
+    ).toBe("");
+  });
+  it("never lets someone change their own role", () => {
+    expect(
+      profileProblem(ana, { ...update(ana), role: "colaborador" }, initialPeople, ana.id),
+    ).toBe("No podés cambiar tu propio rol.");
+  });
+  it("keeps a person with reports from becoming a collaborator", () => {
+    expect(
+      profileProblem(leader, { ...update(leader), role: "colaborador" }, initialPeople, ana.id),
+    ).toContain("tiene gente a cargo");
+  });
+  it("offers only active leaders outside the person's own team as leader", () => {
+    const choices = leaderChoices(leader, initialPeople);
+    expect(choices.some((item) => item.id === leader.id)).toBe(false);
+    expect(choices.some((item) => item.id === report.id)).toBe(false);
+    expect(choices.every((item) => item.active && item.role !== "colaborador")).toBe(true);
+    expect(
+      profileProblem(leader, { ...update(leader), leaderId: report.id }, initialPeople, ana.id),
+    ).not.toBe("");
+  });
+});
+
+describe("Cycle rules", () => {
+  it("shows the newest cycle and treats a missing one as closed", () => {
+    const closed = {
+      id: "a",
+      name: "Q4 2026",
+      open: false,
+      opened: "2026-10-01",
+      closed: "2026-12-20",
+    };
+    const open = { id: "b", name: "Q1 2027", open: true, opened: "2027-03-01", closed: "" };
+    expect(currentCycle([open, closed]).name).toBe("Q1 2027");
+    expect(cycleStatus(currentCycle([closed]))).toBe("Cerrado");
+    expect(currentCycle([]).open).toBe(false);
   });
 });

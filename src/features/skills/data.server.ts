@@ -4,7 +4,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import { missingLeaderEvidence, selfEvaluationEnabled } from "./model";
 import type { Person, Skill, Ratings, SkillKey } from "./model";
-import type { SkillsSnapshot, SaveAction } from "./contracts";
+import type { CycleAction, SkillsSnapshot, SaveAction } from "./contracts";
 import {
   betGoals,
   betHardGoals,
@@ -91,6 +91,7 @@ export async function readSnapshot(
     betEvents,
     betAudit,
     contacts,
+    cycles,
   ] = await Promise.all([
     client.from("personas").select("*").order("created_at").order("id"),
     client.from("user_roles").select("*"),
@@ -105,6 +106,7 @@ export async function readSnapshot(
     client.from("bet_eventos").select("*"),
     client.from("bet_auditoria").select("*").order("created_at"),
     client.rpc("bet_contacts"),
+    client.from("ciclos").select("*").order("created_at", { ascending: false }),
   ]);
   const results = [
     persons,
@@ -120,6 +122,7 @@ export async function readSnapshot(
     betEvents,
     betAudit,
     contacts,
+    cycles,
   ];
   if (results.some((result) => result.error !== null)) {
     throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
@@ -285,6 +288,13 @@ export async function readSnapshot(
           })),
       };
     }),
+    cycles: (cycles.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.nombre,
+      open: row.estado === "abierto",
+      opened: row.abierto_el,
+      closed: row.cerrado_el ?? "",
+    })),
     people,
     skills: mappedSkills,
     actor,
@@ -305,11 +315,55 @@ function ratingRows(
   });
 }
 
+// Our database rules raise P0001 with a message written for the person; anything else stays generic.
+function ruleMessage(error: { code: string; message: string }, fallback: string): string {
+  return error.code === "P0001" ? error.message : fallback;
+}
+
+async function requireOpenCycle(client: Client): Promise<void> {
+  const { data, error } = await client.from("ciclos").select("id").eq("estado", "abierto");
+  if (error !== null) {
+    throw new Error("No se pudo comprobar el ciclo.");
+  }
+  if (data.length === 0) {
+    throw new Error(
+      "El ciclo está cerrado: las evaluaciones y conversaciones quedan en solo lectura.",
+    );
+  }
+}
+
+export async function persistCycle(client: Client, action: CycleAction): Promise<void> {
+  const { error } = await client.rpc("cycle_action", {
+    action: action.kind,
+    cycle_name: action.kind === "open" ? action.name : "",
+  });
+  if (error !== null) {
+    throw new Error(ruleMessage(error, "No se pudo cambiar el ciclo."));
+  }
+}
+
 export async function persistAction(
   client: Client,
   personId: string,
   action: SaveAction,
 ): Promise<string> {
+  if (action.kind === "profile") {
+    const { error } = await client.rpc("admin_update_person", {
+      target: personId,
+      new_job: action.job,
+      new_area: action.area,
+      new_leader: action.leaderId,
+      new_level: action.level,
+      new_role: action.role,
+    });
+    if (error !== null) {
+      throw new Error(ruleMessage(error, "No se pudieron guardar los cambios de la persona."));
+    }
+    return "";
+  }
+  if (action.kind !== "permission" && action.kind !== "active") {
+    await requireOpenCycle(client);
+  }
   if (action.kind === "leader") {
     const rows = ratingRows(personId, action.ratings).map((row) => ({
       persona_id: row.persona_id,

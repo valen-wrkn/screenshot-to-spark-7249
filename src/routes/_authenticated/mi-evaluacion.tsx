@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/mi-evaluacion")({
       { title: "Mi evaluación · Pirámide de Skills" },
       {
         name: "description",
-        content: "Tu evaluación, conversación y devolución del ciclo Q4 2026.",
+        content: "Tu evaluación, conversación y devolución del ciclo.",
       },
       { property: "og:title", content: "Mi evaluación · Pirámide de Skills" },
       {
         property: "og:description",
-        content: "Tu evaluación, conversación y devolución del ciclo Q4 2026.",
+        content: "Tu evaluación, conversación y devolución del ciclo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

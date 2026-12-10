@@ -60,6 +60,62 @@ export type Database = {
           },
         ]
       }
+      autoevaluaciones_historial: {
+        Row: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id: string
+          created_at: string
+          evidencia: string
+          fecha_envio: string | null
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id: string
+          created_at?: string
+          evidencia?: string
+          fecha_envio?: string | null
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Update: {
+          calificacion?: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id?: string
+          created_at?: string
+          evidencia?: string
+          fecha_envio?: string | null
+          persona_id?: string
+          skill?: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autoevaluaciones_historial_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "ciclos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autoevaluaciones_historial_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autoevaluaciones_historial_skill_fkey"
+            columns: ["skill"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["clave"]
+          },
+        ]
+      }
       bet_auditoria: {
         Row: {
           accion: string
@@ -267,6 +323,37 @@ export type Database = {
           },
         ]
       }
+      ciclos: {
+        Row: {
+          abierto_el: string
+          cerrado_el: string | null
+          created_at: string
+          estado: string
+          id: string
+          nombre: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          abierto_el?: string
+          cerrado_el?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          abierto_el?: string
+          cerrado_el?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversaciones: {
         Row: {
           acuerdos: string
@@ -301,6 +388,55 @@ export type Database = {
             foreignKeyName: "conversaciones_persona_id_fkey"
             columns: ["persona_id"]
             isOneToOne: true
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversaciones_historial: {
+        Row: {
+          acuerdos: string
+          ciclo_id: string
+          compartida: boolean
+          created_at: string
+          fecha: string
+          notas: string
+          persona_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acuerdos?: string
+          ciclo_id: string
+          compartida?: boolean
+          created_at?: string
+          fecha: string
+          notas: string
+          persona_id: string
+          updated_at?: string
+        }
+        Update: {
+          acuerdos?: string
+          ciclo_id?: string
+          compartida?: boolean
+          created_at?: string
+          fecha?: string
+          notas?: string
+          persona_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversaciones_historial_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "ciclos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversaciones_historial_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
             referencedRelation: "personas"
             referencedColumns: ["id"]
           },
@@ -375,6 +511,59 @@ export type Database = {
           },
           {
             foreignKeyName: "evaluaciones_skill_fkey"
+            columns: ["skill"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["clave"]
+          },
+        ]
+      }
+      evaluaciones_historial: {
+        Row: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id: string
+          created_at: string
+          evidencia: string
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calificacion: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id: string
+          created_at?: string
+          evidencia?: string
+          persona_id: string
+          skill: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Update: {
+          calificacion?: Database["public"]["Enums"]["skill_rating"]
+          ciclo_id?: string
+          created_at?: string
+          evidencia?: string
+          persona_id?: string
+          skill?: Database["public"]["Enums"]["skill_key"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluaciones_historial_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "ciclos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evaluaciones_historial_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evaluaciones_historial_skill_fkey"
             columns: ["skill"]
             isOneToOne: false
             referencedRelation: "skills"
@@ -515,9 +704,24 @@ export type Database = {
     }
     Functions: {
       actual_persona: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_update_person: {
+        Args: {
+          new_area: string
+          new_job: string
+          new_leader: string
+          new_level: number
+          new_role: Database["public"]["Enums"]["app_role"]
+          target: string
+        }
+        Returns: undefined
+      }
       bet_action: { Args: { input: Json }; Returns: string }
       bet_contacts: { Args: Record<PropertyKey, never>; Returns: Json }
       can_manage: { Args: { target: string }; Returns: boolean }
+      cycle_action: {
+        Args: { action: string; cycle_name: string }
+        Returns: undefined
+      }
       effective_persona: { Args: Record<PropertyKey, never>; Returns: string }
       feedback_shared: { Args: { target: string }; Returns: boolean }
       has_role: {

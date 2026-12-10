@@ -228,3 +228,99 @@ export function formatDate(value: string): string {
     timeZone: "UTC",
   }).format(new Date(value));
 }
+
+export interface Cycle {
+  id: string;
+  name: string;
+  open: boolean;
+  opened: string;
+  closed: string;
+}
+
+const noCycle: Cycle = { id: "", name: "Sin ciclo", open: false, opened: "", closed: "" };
+
+// Cycles arrive newest first; the newest one is the cycle the screens show.
+export function currentCycle(cycles: ReadonlyArray<Cycle>): Cycle {
+  return cycles[0] ?? noCycle;
+}
+
+export function cycleStatus(cycle: Cycle): string {
+  return cycle.open ? "En curso" : "Cerrado";
+}
+
+export interface ProfileUpdate {
+  job: string;
+  area: string;
+  leaderId: string;
+  level: Level;
+  role: Role;
+}
+
+export const roleNames: Readonly<Record<Role, string>> = {
+  superadmin: "Superadmin",
+  lider: "Líder",
+  colaborador: "Colaborador",
+};
+
+export const roleOptions: ReadonlyArray<Role> = ["colaborador", "lider", "superadmin"];
+
+function reportIds(person: Person, people: ReadonlyArray<Person>): Set<string> {
+  const found = new Set<string>();
+  const queue = [person.name];
+  for (let index = 0; index < queue.length; index += 1) {
+    for (const other of people) {
+      if (other.leader === queue[index] && other.id !== person.id && !found.has(other.id)) {
+        found.add(other.id);
+        queue.push(other.name);
+      }
+    }
+  }
+  return found;
+}
+
+// Who can lead this person: active leaders or superadmins outside the person's own team.
+export function leaderChoices(person: Person, people: ReadonlyArray<Person>): Array<Person> {
+  const reports = reportIds(person, people);
+  return people.filter(
+    (other) =>
+      other.active &&
+      other.role !== "colaborador" &&
+      other.id !== person.id &&
+      !reports.has(other.id),
+  );
+}
+
+// Mirrors the database rules of `admin_update_person`; returns "" when the change is allowed.
+export function profileProblem(
+  person: Person,
+  update: ProfileUpdate,
+  people: ReadonlyArray<Person>,
+  actorId: string,
+): string {
+  if (update.job.trim() === "" || update.job.trim().length > 120) {
+    return "Completá el puesto (hasta 120 caracteres).";
+  }
+  if (update.area.trim() === "" || update.area.trim().length > 80) {
+    return "Completá el equipo (hasta 80 caracteres).";
+  }
+  if (update.role !== person.role) {
+    if (person.id === actorId) {
+      return "No podés cambiar tu propio rol.";
+    }
+    if (
+      update.role === "colaborador" &&
+      people.some((other) => other.active && other.leader === person.name && other.id !== person.id)
+    ) {
+      return "Esta persona tiene gente a cargo: asignales otro líder antes de dejarla como colaboradora.";
+    }
+  }
+  const current = people.find((other) => other.name === person.leader)?.id ?? "";
+  if (
+    update.leaderId !== "" &&
+    update.leaderId !== current &&
+    !leaderChoices(person, people).some((other) => other.id === update.leaderId)
+  ) {
+    return "El líder tiene que ser una persona activa con rol de líder o superadmin, de otro equipo.";
+  }
+  return "";
+}

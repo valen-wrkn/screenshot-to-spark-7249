@@ -30,6 +30,7 @@ import {
   skillsFor,
   cycleSteps,
   cycleProgress,
+  cycleStatus,
   levelNames,
   levelOptions,
   cycleStepNames,
@@ -59,7 +60,7 @@ interface Statistic {
 }
 
 export function Dashboard(): ReactElement {
-  const { people, viewer, skills, talentEnabled, betNoticesEnabled } = useSkills();
+  const { people, viewer, skills, talentEnabled, betNoticesEnabled, cycle } = useSkills();
   const [level, setLevel] = useState<Level>(3);
   if (viewer.role === "colaborador") {
     return <MyEvaluation />;
@@ -140,7 +141,7 @@ export function Dashboard(): ReactElement {
   return (
     <>
       <PageTitle
-        eyebrow="CICLO Q4 2026"
+        eyebrow={`CICLO ${cycle.name.toUpperCase()}`}
         title={`Hola, ${viewer.name.split(" ")[0]}.`}
         description={
           viewer.role === "superadmin"
@@ -150,9 +151,9 @@ export function Dashboard(): ReactElement {
         action={
           <span className="cycle-pill">
             <CalendarDays size={14} />
-            Q4 2026
+            {cycle.name}
             <span className="cycle-dot" />
-            En curso
+            {cycleStatus(cycle)}
           </span>
         }
       />

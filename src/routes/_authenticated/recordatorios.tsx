@@ -5,11 +5,11 @@ export const Route = createFileRoute("/_authenticated/recordatorios")({
   head: () => ({
     meta: [
       { title: "Recordatorios · Pirámide de Skills" },
-      { name: "description", content: "Recordatorios de las cuatro etapas del ciclo Q4 2026." },
+      { name: "description", content: "Recordatorios de las cuatro etapas del ciclo." },
       { property: "og:title", content: "Recordatorios · Pirámide de Skills" },
       {
         property: "og:description",
-        content: "Recordatorios de las cuatro etapas del ciclo Q4 2026.",
+        content: "Recordatorios de las cuatro etapas del ciclo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

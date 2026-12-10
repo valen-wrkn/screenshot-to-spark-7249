@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.admin_update_person(target text, new_job text, new_area text, new_leader text, new_level integer, new_role public.app_role) RETURNS void LANGUAGE sql SET search_path = public AS $$ SELECT skills_private.admin_update_person(target, new_job, new_area, nullif(new_leader, ''), new_level, new_role) $$;
+CREATE INDEX evaluaciones_historial_skill_idx ON public.evaluaciones_historial (skill);
+CREATE INDEX autoevaluaciones_historial_skill_idx ON public.autoevaluaciones_historial (skill);

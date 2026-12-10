@@ -13,11 +13,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useSkills } from "./context";
-import { cycleStepNames, cycleSteps, selfEvaluationEnabled, teamFor } from "./model";
+import {
+  cycleStatus,
+  cycleStepNames,
+  cycleSteps,
+  roleNames,
+  selfEvaluationEnabled,
+  teamFor,
+} from "./model";
+import { CycleControl, EditPersonButton } from "./admin-forms";
 import { Avatar, PageTitle, Restricted } from "./shared";
 
 export function CyclePage(): ReactElement {
-  const { viewer, people, skills, notify } = useSkills();
+  const { viewer, people, skills, notify, cycle } = useSkills();
   if (viewer.role === "colaborador") {
     return <Restricted />;
   }
@@ -31,8 +39,13 @@ export function CyclePage(): ReactElement {
         eyebrow="SEGUIMIENTO DEL CICLO"
         title="Cada paso cuenta"
         description="El avance por líder, paso a paso hasta la devolución."
-        action={<span className="cycle-pill">Q4 2026 · En curso</span>}
+        action={
+          <span className="cycle-pill">
+            {cycle.name} · {cycleStatus(cycle)}
+          </span>
+        }
       />
+      {viewer.role === "superadmin" && <CycleControl />}
       <div className="table-section">
         <div className="table-scroll">
           <table className="people-table cycle-table">
@@ -89,7 +102,7 @@ export function CyclePage(): ReactElement {
                         size="sm"
                         onClick={() => {
                           notify(
-                            `Recordatorio por Slack simulado para ${leader.name}: revisá los pasos pendientes de tu equipo en Q4 2026.`,
+                            `Recordatorio por Slack simulado para ${leader.name}: revisá los pasos pendientes de tu equipo en ${cycle.name}.`,
                           );
                         }}
                       >
@@ -122,7 +135,7 @@ export function UsersPage(): ReactElement {
       <PageTitle
         eyebrow="ADMINISTRACIÓN"
         title="Usuarios"
-        description="Roles, alcance y acceso a la información de talento."
+        description="Equipos, líderes, roles y acceso a la información de talento."
       />
       <div className="table-section">
         <div className="table-scroll">
@@ -130,9 +143,11 @@ export function UsersPage(): ReactElement {
             <thead>
               <tr>
                 <th>Usuario</th>
+                <th>Equipo y líder</th>
                 <th>Rol en la plataforma</th>
                 <th>Alcance</th>
                 <th>Ve Top Talent y Bets</th>
+                <th>Cambios</th>
               </tr>
             </thead>
             <tbody>
@@ -150,13 +165,17 @@ export function UsersPage(): ReactElement {
                       </div>
                     </td>
                     <td>
-                      <span className="level-label">
-                        {person.role === "superadmin"
-                          ? "Superadmin"
-                          : person.role === "lider"
-                            ? "Líder"
-                            : "Colaborador"}
-                      </span>
+                      <div className="person-cell">
+                        <div>
+                          <strong>{person.area}</strong>
+                          <span>
+                            {person.leader === "" ? "Sin líder" : `Líder: ${person.leader}`}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="level-label">{roleNames[person.role]}</span>
                     </td>
                     <td>
                       {person.role === "superadmin"
@@ -184,6 +203,9 @@ export function UsersPage(): ReactElement {
                         <span className="text-muted-foreground">Sin acceso</span>
                       )}
                     </td>
+                    <td>
+                      <EditPersonButton person={person} />
+                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -201,7 +223,7 @@ const allReminders = [
     cadence: "A colaboradores · Semanal",
     icon: ClipboardCheck,
     message:
-      "Hola, {nombre}. Tu autoevaluación del ciclo Q4 2026 está pendiente. Tomate un momento para completar tus skills y sumar ejemplos concretos.",
+      "Hola, {nombre}. Tu autoevaluación del ciclo {ciclo} está pendiente. Tomate un momento para completar tus skills y sumar ejemplos concretos.",
   },
   {
     id: "leader",
@@ -209,7 +231,7 @@ const allReminders = [
     cadence: "A líderes · Semanal",
     icon: ListChecks,
     message:
-      "Hola, {nombre}. Hay evaluaciones de tu equipo pendientes en el ciclo Q4 2026. Revisá sus skills y completá tu mirada.",
+      "Hola, {nombre}. Hay evaluaciones de tu equipo pendientes en el ciclo {ciclo}. Revisá sus skills y completá tu mirada.",
   },
   {
     id: "meeting",
@@ -241,7 +263,7 @@ const allReminders = [
     cadence: "A superadmin y líderes · Viernes",
     icon: ChartNoAxesCombined,
     message:
-      "Hola, {nombre}. Tu resumen del ciclo Q4 2026 está listo: revisá las evaluaciones y conversaciones pendientes de tu equipo.",
+      "Hola, {nombre}. Tu resumen del ciclo {ciclo} está listo: revisá las evaluaciones y conversaciones pendientes de tu equipo.",
   },
 ];
 
@@ -250,7 +272,7 @@ const reminderDefinitions = allReminders.filter(
 );
 
 export function RemindersPage(): ReactElement {
-  const { viewer, notify } = useSkills();
+  const { viewer, notify, cycle } = useSkills();
   const [enabled, setEnabled] = useState(reminderDefinitions.map((reminder) => reminder.id));
   const [preview, setPreview] = useState(reminderDefinitions[0]?.id ?? "");
   if (viewer.role !== "superadmin") {
@@ -288,8 +310,10 @@ export function RemindersPage(): ReactElement {
               </Button>
               {preview === reminder.id && (
                 <div className="slack-preview">
-                  <strong>Pirámide de Skills · Q4 2026</strong>
-                  <p>{reminder.message.replace("{nombre}", "Ana")}</p>
+                  <strong>Pirámide de Skills · {cycle.name}</strong>
+                  <p>
+                    {reminder.message.replace("{nombre}", "Ana").replace("{ciclo}", cycle.name)}
+                  </p>
                   <Button
                     variant="outline"
                     size="sm"

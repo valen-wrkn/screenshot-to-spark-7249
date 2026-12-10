@@ -3,9 +3,10 @@ import type { ReactNode, ReactElement } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { snapshotOptions } from "./queries";
-import { saveSkillsAction } from "./data.functions";
-import type { SaveAction, SkillsSnapshot } from "./contracts";
-import type { Person, Skill } from "./model";
+import { saveCycleAction, saveSkillsAction } from "./data.functions";
+import type { CycleAction, SaveAction, SkillsSnapshot } from "./contracts";
+import { currentCycle } from "./model";
+import type { Cycle, Person, Skill } from "./model";
 import type { Bet, BetAction } from "./bets-model";
 import { BET_TEST_MODE_ENABLED } from "./bets-model";
 import { saveBetAction } from "./bets.functions";
@@ -13,6 +14,9 @@ import { saveBetAction } from "./bets.functions";
 interface SkillsContextValue {
   betNoticesEnabled: boolean;
   bets: Array<Bet>;
+  cycle: Cycle;
+  cycles: Array<Cycle>;
+  saveCycle: (action: CycleAction, message: string) => Promise<boolean>;
   saveBet: (action: BetAction) => Promise<string | null>;
   today: string;
   testToday: string;
@@ -49,6 +53,7 @@ export function SkillsProvider({
   const queryClient = useQueryClient();
   const persist = useServerFn(saveSkillsAction);
   const persistBet = useServerFn(saveBetAction);
+  const persistCycle = useServerFn(saveCycleAction);
   const [testToday, setTestToday] = useState("");
   const [notice, notify] = useState("");
   const people = data.people.map((person) => ({
@@ -102,6 +107,24 @@ export function SkillsProvider({
       "Permiso de talento actualizado.",
     );
   }
+  async function saveCycle(action: CycleAction, message: string): Promise<boolean> {
+    if (saving) {
+      return false;
+    }
+    setSaving(true);
+    try {
+      await persistCycle({ data: { viewerId: simulation, action } });
+      await queryClient.invalidateQueries({ queryKey: ["skills", userId] });
+      setDrafts({});
+      notify(message);
+      return true;
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo cambiar el ciclo.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
   async function saveBet(action: BetAction): Promise<string | null> {
     if (saving) {
       return null;
@@ -124,6 +147,9 @@ export function SkillsProvider({
       value={{
         betNoticesEnabled: data.betNoticesEnabled,
         bets: data.bets,
+        cycle: currentCycle(data.cycles),
+        cycles: data.cycles,
+        saveCycle,
         saveBet,
         today:
           BET_TEST_MODE_ENABLED &&

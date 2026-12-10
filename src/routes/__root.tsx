@@ -89,12 +89,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Workana · Pirámide de Skills" },
       {
         name: "description",
-        content: "Ciclo de evaluación de desempeño Q4 2026 de Workana.",
+        content: "Ciclo de evaluación de desempeño de Workana.",
       },
       { property: "og:title", content: "Workana · Pirámide de Skills" },
       {
         property: "og:description",
-        content: "Ciclo de evaluación de desempeño Q4 2026 de Workana.",
+        content: "Ciclo de evaluación de desempeño de Workana.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

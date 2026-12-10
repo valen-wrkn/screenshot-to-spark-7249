@@ -45,3 +45,6 @@
 
 - [x] Restrict proactive Bet notices to the configured Valentina account in Slack, Inicio and bell, without changing People review access; explain feedback delivery confirmation. Lint and 87 tests passed; authenticated delivery not re-tested because external Supabase cannot mint an agent session.
 - [x] Notices for «Prueba Finance» reach Valentina in Slack through a server-only alias (her email cannot be reused: emails are unique and tied to sign-in); rule tested, full share flow left for the user to try.
+- [x] Superadmin edits team, leader, job, level and platform role from «Usuarios» (database-enforced); verified in the browser as Maico on «Prueba Finance» (restored afterwards).
+- [x] Superadmin closes, reopens and opens evaluation cycles from «Ciclo»; closed cycle is read-only; cycle name replaces the fixed «Q4 2026»; close and reopen verified in the browser. Opening a new cycle (archives the previous one) not exercised, to keep real data in place.
+- [ ] Not built: a screen to read previous cycles from the history tables.

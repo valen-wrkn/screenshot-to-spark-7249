@@ -17,7 +17,7 @@ import type { Person } from "./model";
 import { Avatar, PageTitle, RatingBadge, Restricted, TalentBadge } from "./shared";
 
 export function TalentPage({ kind }: { kind: "top" | "bet" }): ReactElement {
-  const { viewer, people, skills, talentEnabled } = useSkills();
+  const { viewer, people, skills, talentEnabled, cycle } = useSkills();
   if (!canSeeTalent(viewer, talentEnabled)) {
     return <Restricted />;
   }
@@ -50,7 +50,7 @@ export function TalentPage({ kind }: { kind: "top" | "bet" }): ReactElement {
         <div className="section-heading">
           <div>
             <h2>{kind === "top" ? "Top Talent confirmados" : "En seguimiento"}</h2>
-            <p>Ciclo Q4 2026</p>
+            <p>Ciclo {cycle.name}</p>
           </div>
         </div>
         <div className="talent-list">

@@ -1,3 +1,6 @@
 - Gate every self-evaluation screen, step, reminder and write on `selfEvaluationEnabled` in `model.ts` and take step labels from `cycleStepNames`; one switch pauses or restores the step everywhere.
 - Send Slack notices only from `slack.server.ts` after the write succeeded, report undelivered recipients back to the sender and never fail the write; message text and recipient rules live in `slack.ts` so they stay testable.
 - Redirect test people to a real Slack account only through the server-only `SLACK_TEST_ALIASES` setting; `personas.email` is unique and links sign-in, so it is never shared between people.
+- Read the cycle name and state from `ciclos` through `useSkills().cycle`, never a literal; cycle changes go only through the superadmin-checked `cycle_action` database function, and RLS blocks evaluation writes while no cycle is open.
+- Opening a cycle moves live evaluations and conversations to the `*_historial` tables; live tables always hold only the newest cycle, so they need no cycle column.
+- Change a person's team, leader, level and role only through `admin_update_person`; mirror its rules in `profileProblem` and surface its P0001 messages, so screen and database do not drift.

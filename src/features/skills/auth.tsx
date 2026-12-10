@@ -106,11 +106,11 @@ export function AuthPage(): ReactElement {
           <p className="auth-brand-subtitle">Una conversación a la vez.</p>
         </div>
         <WorkanaRing className="auth-ring" />
-        <p className="auth-brand-footer">Workana · Ciclo Q4 2026</p>
+        <p className="auth-brand-footer">Workana · Ciclo de evaluación</p>
       </section>
       <section className="auth-form-panel" aria-label="Ingreso a Pirámide de Skills">
         <div className="auth-form-content">
-          <p className="eyebrow">CICLO Q4 2026</p>
+          <p className="eyebrow">CICLO DE EVALUACIÓN</p>
           <h1 className="auth-title">Pirámide de Skills</h1>
           <p className="auth-description">
             {sent

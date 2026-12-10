@@ -86,7 +86,7 @@ export function RatingChooser({
 }
 
 function LeaderEvaluation({ person }: { person: Person }): ReactElement {
-  const { skills, updatePerson, savePerson, saving } = useSkills();
+  const { skills, updatePerson, savePerson, saving, cycle } = useSkills();
   const applicable = skillsFor(person, skills);
   const [checked, setChecked] = useState(false);
   const missing = missingLeaderEvidence(person.leaderRatings, person.leaderEvidence);
@@ -144,7 +144,7 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
       <div className="form-actions">
         <span>La devolución todavía no es visible para la persona hasta que la compartas.</span>
         <Button
-          disabled={saving}
+          disabled={saving || !cycle.open}
           onClick={() => {
             setChecked(true);
             if (missing.length > 0) {
@@ -246,7 +246,7 @@ export function Comparison({ person }: { person: Person }): ReactElement {
 }
 
 function ConversationForm({ person }: { person: Person }): ReactElement {
-  const { savePerson, saving, actor, viewerId } = useSkills();
+  const { savePerson, saving, actor, viewerId, cycle } = useSkills();
   const analyze = useServerFn(analyzeFeedback);
   const [draft, setDraft] = useState(person.conversation);
   const [dirty, setDirty] = useState(false);
@@ -303,7 +303,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
         }}
       >
         <FeedbackAssistant
-          disabled={saving || !person.active}
+          disabled={saving || !person.active || !cycle.open}
           personName={person.name}
           analyze={(transcript) =>
             analyze({
@@ -379,13 +379,13 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
                 ? "Registro guardado"
                 : "Todavía no hay un registro guardado"}
           </span>
-          <Button variant="outline" type="submit" disabled={saving}>
+          <Button variant="outline" type="submit" disabled={saving || !cycle.open}>
             <Save />
             Guardar registro
           </Button>
           <Button
             type="button"
-            disabled={!canShare || saving}
+            disabled={!canShare || saving || !cycle.open}
             onClick={() => {
               setConfirmShare(true);
             }}

@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/personas/")({
       { title: "Personas · Pirámide de Skills" },
       {
         name: "description",
-        content: "Personas, niveles y avance del ciclo de evaluación Q4 2026.",
+        content: "Personas, niveles y avance del ciclo de evaluación.",
       },
       { property: "og:title", content: "Personas · Pirámide de Skills" },
       {
         property: "og:description",
-        content: "Personas, niveles y avance del ciclo de evaluación Q4 2026.",
+        content: "Personas, niveles y avance del ciclo de evaluación.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

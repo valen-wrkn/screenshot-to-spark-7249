@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { useSkills } from "./context";
 import { Avatar } from "./shared";
-import { canSeeTalent } from "./model";
+import { canSeeTalent, cycleStatus } from "./model";
 import { ChangePasswordButton, SignOutButton } from "./auth";
 import { WorkanaLogo, WorkanaRing } from "./brand";
 
@@ -59,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
     saving,
     bets,
     betNoticesEnabled,
+    cycle,
   } = useSkills();
   const proposals = betNoticesEnabled ? bets.filter((bet) => bet.status === "propuesto").length : 0;
   const location = useLocation();
@@ -111,8 +112,8 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         </Button>
         <div className="sidebar-cycle">
           <span className="cycle-dot" />
-          <span>Ciclo Q4 2026</span>
-          <span className="cycle-open">En curso</span>
+          <span>Ciclo {cycle.name}</span>
+          <span className="cycle-open">{cycleStatus(cycle)}</span>
         </div>
         <p className="nav-caption">EVALUACIÓN</p>
         <nav aria-label="Navegación principal">
@@ -233,7 +234,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
               onClick={() => {
                 notify(
                   proposals === 0
-                    ? "Ciclo Q4 2026 en curso. No tenés avisos pendientes."
+                    ? `Ciclo ${cycle.name} · ${cycleStatus(cycle).toLowerCase()}. No tenés avisos pendientes.`
                     : `Tenés ${proposals} ${proposals === 1 ? "propuesta de Bet" : "propuestas de Bet"} para revisar en Bets.`,
                 );
               }}
@@ -312,9 +313,17 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             </Button>
           </div>
         )}
+        {!cycle.open && (
+          <div className="notice" role="status">
+            <span>
+              El ciclo {cycle.name} está cerrado: las evaluaciones, conversaciones y devoluciones
+              quedan en solo lectura.
+            </span>
+          </div>
+        )}
         {helpOpen && (
           <div className="notice">
-            <span>Q4 2026 · Ciclo de evaluación de desempeño · People & Culture</span>
+            <span>{cycle.name} · Ciclo de evaluación de desempeño · People & Culture</span>
             <Button
               variant="ghost"
               size="icon"
@@ -330,7 +339,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
         <main className="page-content">{children}</main>
         <footer className="app-footer">
           <span>Workana · Pirámide de Skills</span>
-          <span>Q4 2026 · People & Culture</span>
+          <span>{cycle.name} · People & Culture</span>
         </footer>
       </div>
     </div>

@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/personas/$id")({
       { title: "Ficha de persona · Pirámide de Skills" },
       {
         name: "description",
-        content: "Evaluación, conversación y devolución del ciclo Q4 2026.",
+        content: "Evaluación, conversación y devolución del ciclo.",
       },
       { property: "og:title", content: "Ficha de persona · Pirámide de Skills" },
       {
         property: "og:description",
-        content: "Evaluación, conversación y devolución del ciclo Q4 2026.",
+        content: "Evaluación, conversación y devolución del ciclo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
