@@ -78,14 +78,14 @@ export function SkillsProvider({
     }
     setSaving(true);
     try {
-      await persist({ data: { viewerId: simulation, personId: id, action } });
+      const note = await persist({ data: { viewerId: simulation, personId: id, action } });
       await queryClient.invalidateQueries({ queryKey: ["skills", userId] });
       setDrafts((current) => {
         const next = { ...current };
         delete next[`${viewerId}:${id}`];
         return next;
       });
-      notify(message);
+      notify(note === "" ? message : `${message} ${note}`);
       return true;
     } catch (error) {
       notify(error instanceof Error ? error.message : "No se pudo guardar. Volvé a intentar.");
@@ -107,10 +107,10 @@ export function SkillsProvider({
     }
     setSaving(true);
     try {
-      const id = await persistBet({ data: { viewerId: simulation, action } });
+      const saved = await persistBet({ data: { viewerId: simulation, action } });
       await queryClient.invalidateQueries({ queryKey: ["skills", userId] });
-      notify("Bet actualizado.");
-      return id;
+      notify(saved.note === "" ? "Bet actualizado." : `Bet actualizado. ${saved.note}`);
+      return saved.id;
     } catch (error) {
       notify(error instanceof Error ? error.message : "No se pudo guardar.");
       return null;

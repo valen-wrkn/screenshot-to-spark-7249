@@ -15,8 +15,8 @@ export const getSkillsSnapshot = createServerFn({ method: "POST" })
 export const saveSkillsAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(mutationInput)
-  .handler(async ({ data, context }): Promise<void> => {
+  .handler(async ({ data, context }): Promise<string> => {
     const { scopedClient, persistAction } = await import("./data.server");
     const client = await scopedClient(context.supabase, context.userId, data.viewerId);
-    await persistAction(client, data.personId, data.action);
+    return persistAction(client, data.personId, data.action);
   });

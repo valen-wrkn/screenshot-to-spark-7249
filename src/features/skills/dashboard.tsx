@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useSkills } from "./context";
 import { PageTitle, PeopleTable, RatingBadge } from "./shared";
 import { MyEvaluation } from "./evaluation";
-import { BetReminders, BetTestClock } from "./bets-ui";
+import { BetReminders, BetTestClock, ProposalNotice } from "./bets-ui";
 import {
   canSeeTalent,
   visibleTalent,
@@ -174,6 +174,7 @@ export function Dashboard(): ReactElement {
         ))}
       </div>
       <BetTestClock />
+      <ProposalNotice />
       <BetReminders />
       <div className="section-heading">
         <div>

@@ -1,1 +1,2 @@
 - Gate every self-evaluation screen, step, reminder and write on `selfEvaluationEnabled` in `model.ts` and take step labels from `cycleStepNames`; one switch pauses or restores the step everywhere.
+- Send Slack notices only from `slack.server.ts` after the write succeeded, report undelivered recipients back to the sender and never fail the write; message text and recipient rules live in `slack.ts` so they stay testable.

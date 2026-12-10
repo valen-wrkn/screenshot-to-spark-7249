@@ -57,7 +57,10 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
     actor,
     choices,
     saving,
+    bets,
   } = useSkills();
+  const proposals =
+    viewer.role === "superadmin" ? bets.filter((bet) => bet.status === "propuesto").length : 0;
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -228,7 +231,11 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
               aria-label="Ver avisos del ciclo"
               title="Avisos del ciclo"
               onClick={() => {
-                notify("Ciclo Q4 2026 en curso. Los recordatorios por Slack están simulados.");
+                notify(
+                  proposals === 0
+                    ? "Ciclo Q4 2026 en curso. No tenés avisos pendientes."
+                    : `Tenés ${proposals} ${proposals === 1 ? "propuesta de Bet" : "propuestas de Bet"} para revisar en Bets.`,
+                );
               }}
             >
               <Bell size={18} />

@@ -927,6 +927,38 @@ export function BetDetail({ id }: { id: string }): ReactElement {
   );
 }
 
+export function ProposalNotice(): ReactElement | null {
+  const { bets, people, viewer } = useSkills();
+  const proposed = bets.filter((bet) => bet.status === "propuesto");
+  if (viewer.role !== "superadmin" || proposed.length === 0) {
+    return null;
+  }
+  return (
+    <section className="bet-section">
+      <div className="section-heading">
+        <h2>
+          <Bell size={16} className="inline mr-2" />
+          Propuestas de Bet para revisar
+        </h2>
+      </div>
+      {proposed.map((bet) => (
+        <div className="bet-reminder" key={bet.id}>
+          <span>
+            {bet.contacts.leader.name} propuso un Bet de {betTypeNames[bet.type].toLowerCase()} para{" "}
+            {people.find((person) => person.id === bet.personId)?.name ?? "una persona"}
+          </span>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/bets/$id" params={{ id: bet.id }}>
+              Revisar propuesta
+              <ArrowUpRight size={14} />
+            </Link>
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function BetReminders(): ReactElement | null {
   const { bets, people, viewer, today, talentEnabled } = useSkills();
   const [slack, setSlack] = useState("");

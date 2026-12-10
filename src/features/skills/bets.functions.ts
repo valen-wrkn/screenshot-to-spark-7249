@@ -5,7 +5,7 @@ import { betMutation } from "./bets-model";
 export const saveBetAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(betMutation)
-  .handler(async ({ data, context }): Promise<string> => {
+  .handler(async ({ data, context }): Promise<{ id: string; note: string }> => {
     const { scopedClient } = await import("./data.server");
     const client = await scopedClient(context.supabase, context.userId, data.viewerId);
     const { data: id, error } = await client.rpc("bet_action", { input: data.action });
@@ -14,5 +14,9 @@ export const saveBetAction = createServerFn({ method: "POST" })
         "No se pudo guardar el Bet. Revisá los campos y tus permisos e intentá nuevamente.",
       );
     }
-    return id;
+    if (data.action.kind !== "propose") {
+      return { id, note: "" };
+    }
+    const { notifyBetProposed } = await import("./slack.server");
+    return { id, note: await notifyBetProposed(id) };
   });

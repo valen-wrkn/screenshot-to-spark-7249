@@ -304,7 +304,7 @@ export async function persistAction(
   client: Client,
   personId: string,
   action: SaveAction,
-): Promise<void> {
+): Promise<string> {
   if (action.kind === "leader") {
     const rows = ratingRows(personId, action.ratings).map((row) => ({
       persona_id: row.persona_id,
@@ -322,7 +322,7 @@ export async function persistAction(
     if (error !== null) {
       throw new Error("No se pudo guardar la evaluación.");
     }
-    return;
+    return "";
   }
   if (action.kind === "self") {
     if (!selfEvaluationEnabled) {
@@ -347,7 +347,7 @@ export async function persistAction(
         throw new Error("Completá todos los skills antes de enviar.");
       }
     }
-    return;
+    return "";
   }
   if (action.kind === "permission") {
     const { error } = await client.rpc("set_talent_permission", {
@@ -357,7 +357,7 @@ export async function persistAction(
     if (error !== null) {
       throw new Error("No se pudo cambiar el permiso de talento.");
     }
-    return;
+    return "";
   }
   if (action.kind === "active") {
     const { data, error } = await client
@@ -368,7 +368,7 @@ export async function persistAction(
     if (error !== null || data === null || data.length !== 1) {
       throw new Error("No se pudo cambiar el estado de la persona.");
     }
-    return;
+    return "";
   }
   if (action.kind === "share") {
     const { data, error } = await client
@@ -379,7 +379,8 @@ export async function persistAction(
     if (error !== null || data === null || data.length !== 1) {
       throw new Error("Guardá el registro antes de compartir la devolución.");
     }
-    return;
+    const { notifyFeedbackShared } = await import("./slack.server");
+    return notifyFeedbackShared(client, personId);
   }
   const previous = await client
     .from("conversaciones")
@@ -399,4 +400,5 @@ export async function persistAction(
   if (error !== null) {
     throw new Error("No se pudo guardar la conversación.");
   }
+  return "";
 }
