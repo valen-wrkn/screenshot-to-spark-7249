@@ -41,6 +41,6 @@
 - [ ] Waiting on user: People review guide (not attached yet) to align Bet fields and help texts; and whether «nueva posición» is for an existing person or someone not yet loaded.
 - [x] Pause self-evaluation: cycle is leader evaluation, conversation and sharing; hidden for everyone and rejected on save; rules tested and seen in the browser.
 - [x] Real Slack notices: shared feedback minute to collaborator and leader; Bet proposal to People plus notice on Inicio and bell; rules tested, Slack delivery checked only with a preview to the connected account.
-- [ ] Waiting on user: Slack is connected as Valentina's personal account, so notices are sent in her name; reconnect as bot if they should come from the platform.
+- [ ] Waiting on user: no Slack connection is linked (three personal ones exist, unlinked on purpose). She must either create a bot connection (Connectors → Slack → More options → App + chat connector → Connect as a bot) or authorize the workspace under «Your apps in Slack» so the dedicated app «Pirámide de Skills» can be provisioned (allowed scopes exclude users:read.email, so that path needs stored Slack member IDs). Events endpoint /api/public/slack/events is built, tested and published.
 
 - [x] Restrict proactive Bet notices to the configured Valentina account in Slack, Inicio and bell, without changing People review access; explain feedback delivery confirmation. Lint and 87 tests passed; authenticated delivery not re-tested because external Supabase cannot mint an agent session.
