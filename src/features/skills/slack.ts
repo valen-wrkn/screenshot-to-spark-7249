@@ -98,3 +98,16 @@ export function deliveryNote(results: ReadonlyArray<SlackDelivery>): string {
   }
   return parts.join(" ");
 }
+
+// Test people have no Slack account. Server-only configuration ("from=to,from=to") lets
+// their notices reach a real one without two people sharing an email in the database.
+export function slackAddress(email: string, aliases: string | undefined): string {
+  const wanted = email.trim().toLowerCase();
+  for (const pair of (aliases ?? "").split(",")) {
+    const [from, to] = pair.split("=").map((part) => part.trim());
+    if (from !== undefined && to !== undefined && to !== "" && from.toLowerCase() === wanted) {
+      return to;
+    }
+  }
+  return email;
+}

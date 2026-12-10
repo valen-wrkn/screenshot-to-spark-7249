@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { slackChallenge, slackSignature, validSlackSignature } from "@/features/skills/slack-events";
+import {
+  slackChallenge,
+  slackSignature,
+  validSlackSignature,
+} from "@/features/skills/slack-events";
 
 const secret = "test-signing-secret";
 const body = '{"type":"event_callback"}';
@@ -17,9 +21,9 @@ describe("Slack events", () => {
     expect(
       validSlackSignature({ secret, body: `${body} `, timestamp, signature, nowSeconds }),
     ).toBe(false);
-    expect(
-      validSlackSignature({ secret: "other", body, timestamp, signature, nowSeconds }),
-    ).toBe(false);
+    expect(validSlackSignature({ secret: "other", body, timestamp, signature, nowSeconds })).toBe(
+      false,
+    );
     expect(validSlackSignature({ secret, body, timestamp, signature: null, nowSeconds })).toBe(
       false,
     );

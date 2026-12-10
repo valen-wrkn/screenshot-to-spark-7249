@@ -9,6 +9,7 @@ import {
   feedbackRecipients,
   proposalMessage,
   proposalRecipients,
+  slackAddress,
 } from "./slack";
 import type { SlackDelivery, SlackRecipient } from "./slack";
 
@@ -59,7 +60,7 @@ async function sendDirect(email: string, text: string): Promise<boolean> {
       lookupReply,
       "users.lookupByEmail",
       { method: "GET" },
-      `?email=${encodeURIComponent(email)}`,
+      `?email=${encodeURIComponent(slackAddress(email, process.env["SLACK_TEST_ALIASES"]))}`,
     );
     if (lookup?.user === undefined) {
       return false;

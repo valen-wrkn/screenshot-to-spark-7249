@@ -6,6 +6,7 @@ import {
   proposalMessage,
   proposalRecipients,
   receivesBetNotices,
+  slackAddress,
 } from "@/features/skills/slack";
 
 const ana = { id: "1", name: "Ana", email: "ana@example.com" };
@@ -64,5 +65,13 @@ describe("Slack notices", () => {
     ).toBe(
       "Aviso por Slack enviado a Bruno. No se pudo avisar por Slack a Carla: avisale por tu cuenta.",
     );
+  });
+
+  it("redirects only the configured test person to a real Slack account", () => {
+    const aliases = "prueba@example.com=ana@example.com";
+    expect(slackAddress("Prueba@example.com", aliases)).toBe("ana@example.com");
+    expect(slackAddress(bruno.email, aliases)).toBe(bruno.email);
+    expect(slackAddress(bruno.email, "")).toBe(bruno.email);
+    expect(slackAddress("prueba@example.com", "prueba@example.com=")).toBe("prueba@example.com");
   });
 });

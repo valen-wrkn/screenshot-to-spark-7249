@@ -44,3 +44,4 @@
 - [x] Slack notices sent from the bot connection «Pyra» with the sender name «Pyra · Pirámide de Skills»; real delivery checked with a test message to Valentina only; lookup of Matías by email works. Full share flow in a signed-in session not exercised.
 
 - [x] Restrict proactive Bet notices to the configured Valentina account in Slack, Inicio and bell, without changing People review access; explain feedback delivery confirmation. Lint and 87 tests passed; authenticated delivery not re-tested because external Supabase cannot mint an agent session.
+- [x] Notices for «Prueba Finance» reach Valentina in Slack through a server-only alias (her email cannot be reused: emails are unique and tied to sign-in); rule tested, full share flow left for the user to try.
