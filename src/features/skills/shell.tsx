@@ -58,9 +58,10 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
     choices,
     saving,
     bets,
+    betNoticesEnabled,
   } = useSkills();
   const proposals =
-    viewer.role === "superadmin" ? bets.filter((bet) => bet.status === "propuesto").length : 0;
+    betNoticesEnabled ? bets.filter((bet) => bet.status === "propuesto").length : 0;
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);

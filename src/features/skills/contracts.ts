@@ -26,6 +26,7 @@ export const mutationInput = z.object({
 
 export type SaveAction = z.infer<typeof mutationInput>["action"];
 export interface SkillsSnapshot {
+  betNoticesEnabled: boolean;
   bets: Array<Bet>;
   people: Array<Person>;
   skills: Array<Skill>;

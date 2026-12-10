@@ -59,7 +59,7 @@ interface Statistic {
 }
 
 export function Dashboard(): ReactElement {
-  const { people, viewer, skills, talentEnabled } = useSkills();
+  const { people, viewer, skills, talentEnabled, betNoticesEnabled } = useSkills();
   const [level, setLevel] = useState<Level>(3);
   if (viewer.role === "colaborador") {
     return <MyEvaluation />;
@@ -174,7 +174,7 @@ export function Dashboard(): ReactElement {
         ))}
       </div>
       <BetTestClock />
-      <ProposalNotice />
+      {betNoticesEnabled && <ProposalNotice />}
       <BetReminders />
       <div className="section-heading">
         <div>

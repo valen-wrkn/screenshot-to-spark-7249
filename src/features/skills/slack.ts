@@ -64,8 +64,19 @@ export function proposalMessage(input: {
 export function proposalRecipients(
   superadmins: ReadonlyArray<SlackRecipient>,
   evaluatedId: string,
+  notificationEmail: string | undefined,
 ): Array<SlackRecipient> {
-  return superadmins.filter((person) => person.id !== evaluatedId);
+  return superadmins.filter(
+    (person) => person.id !== evaluatedId && receivesBetNotices(person.email, notificationEmail),
+  );
+}
+
+export function receivesBetNotices(email: string, notificationEmail: string | undefined): boolean {
+  return (
+    notificationEmail !== undefined &&
+    notificationEmail.trim() !== "" &&
+    email.trim().toLowerCase() === notificationEmail.trim().toLowerCase()
+  );
 }
 
 export function feedbackRecipients(

@@ -5,6 +5,7 @@ import {
   feedbackRecipients,
   proposalMessage,
   proposalRecipients,
+  receivesBetNotices,
 } from "@/features/skills/slack";
 
 const ana = { id: "1", name: "Ana", email: "ana@example.com" };
@@ -17,8 +18,18 @@ describe("Slack notices", () => {
     expect(feedbackRecipients(carla, null)).toEqual([carla]);
   });
   it("a Bet proposal reaches People but never the evaluated person", () => {
-    expect(proposalRecipients([ana, bruno], "2")).toEqual([ana]);
-    expect(proposalRecipients([ana, bruno], "3")).toEqual([ana, bruno]);
+    expect(proposalRecipients([ana, bruno], "2", ana.email)).toEqual([ana]);
+    expect(proposalRecipients([ana, bruno], "1", ana.email)).toEqual([]);
+  });
+  it("notifies only the configured People recipient, not the other two superadmins", () => {
+    expect(proposalRecipients([ana, bruno, carla], "4", ana.email)).toEqual([ana]);
+    expect(receivesBetNotices(bruno.email, ana.email)).toBe(false);
+    expect(receivesBetNotices(carla.email, ana.email)).toBe(false);
+    expect(receivesBetNotices(ana.email, ana.email)).toBe(true);
+  });
+  it("never falls back to notifying all People when configuration is missing", () => {
+    expect(proposalRecipients([ana, bruno, carla], "4", "")).toEqual([]);
+    expect(receivesBetNotices(ana.email, "")).toBe(false);
   });
   it("the proposal notice carries no plan or reasons, only who and what type", () => {
     const text = proposalMessage({

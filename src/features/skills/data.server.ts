@@ -15,6 +15,7 @@ import {
   isBetStatus,
 } from "./bets-model";
 import type { Bet } from "./bets-model";
+import { receivesBetNotices } from "./slack";
 
 type Client = SupabaseClient<Database>;
 
@@ -205,7 +206,11 @@ export async function readSnapshot(
     };
   });
   const contactMap = betContacts.parse(contacts.data);
+  const viewer = personMap.get(effective);
   return {
+    betNoticesEnabled:
+      viewer?.role === "superadmin" &&
+      receivesBetNotices(viewer.email, process.env["BET_NOTIFICATION_EMAIL"]),
     bets: (bets.data ?? []).map((row): Bet => {
       if (
         !isBetStatus(row.estado) ||

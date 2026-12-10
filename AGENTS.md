@@ -73,3 +73,4 @@ them unused.
 - Load people data the user supplies straight into the database, never through migrations or repo files; real names and emails stay out of version control and the fictional seed remains the only fixture.
 - Mirror the database's Bet check-in days in `betSchedule` and its plan rules in `planProblem`; screen and database must not drift.
 - Leaders only propose Bets; superadmin confirmation starts schedules, so unreviewed Bets never trigger check-ins.
+- Resolve proactive Bet recipients from server-only configuration and return only eligibility to the browser; this keeps recipient identity out of source and preserves review access independently of notices.

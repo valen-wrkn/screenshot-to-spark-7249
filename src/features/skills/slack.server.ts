@@ -171,5 +171,13 @@ export async function notifyBetProposed(betId: string): Promise<string> {
     type: betTypeNames[kind.success ? kind.data : "underperformance"],
     url: appUrl(`/bets/${betId}`),
   });
-  return deliver(proposalRecipients(superadmins, bet.persona_id), text);
+  const recipients = proposalRecipients(
+    superadmins,
+    bet.persona_id,
+    process.env["BET_NOTIFICATION_EMAIL"],
+  );
+  if (recipients.length === 0) {
+    return "No se pudo avisar por Slack a la responsable de People: avisale por tu cuenta.";
+  }
+  return deliver(recipients, text);
 }

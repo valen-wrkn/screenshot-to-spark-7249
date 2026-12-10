@@ -11,6 +11,7 @@ import { BET_TEST_MODE_ENABLED } from "./bets-model";
 import { saveBetAction } from "./bets.functions";
 
 interface SkillsContextValue {
+  betNoticesEnabled: boolean;
   bets: Array<Bet>;
   saveBet: (action: BetAction) => Promise<string | null>;
   today: string;
@@ -121,6 +122,7 @@ export function SkillsProvider({
   return (
     <SkillsContext
       value={{
+        betNoticesEnabled: data.betNoticesEnabled,
         bets: data.bets,
         saveBet,
         today:

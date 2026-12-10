@@ -42,3 +42,5 @@
 - [x] Pause self-evaluation: cycle is leader evaluation, conversation and sharing; hidden for everyone and rejected on save; rules tested and seen in the browser.
 - [x] Real Slack notices: shared feedback minute to collaborator and leader; Bet proposal to People plus notice on Inicio and bell; rules tested, Slack delivery checked only with a preview to the connected account.
 - [ ] Waiting on user: Slack is connected as Valentina's personal account, so notices are sent in her name; reconnect as bot if they should come from the platform.
+
+- [x] Restrict proactive Bet notices to the configured Valentina account in Slack, Inicio and bell, without changing People review access; explain feedback delivery confirmation. Lint and 87 tests passed; authenticated delivery not re-tested because external Supabase cannot mint an agent session.
