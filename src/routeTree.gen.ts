@@ -23,6 +23,7 @@ import { Route as AuthenticatedBetsIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedBetsIdRouteImport } from './routes/_authenticated/bets.$id'
 import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authenticated/personas.index'
 import { Route as AuthenticatedPersonasIdRouteImport } from './routes/_authenticated/personas.$id'
+import { Route as ApiPublicSlackEventsRouteImport } from './routes/api/public/slack/events'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -96,6 +97,11 @@ const AuthenticatedPersonasIdRoute = AuthenticatedPersonasIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedPersonasRoute,
 } as any)
+const ApiPublicSlackEventsRoute = ApiPublicSlackEventsRouteImport.update({
+  id: '/api/public/slack/events',
+  path: '/api/public/slack/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/personas/$id': typeof AuthenticatedPersonasIdRoute
   '/bets/': typeof AuthenticatedBetsIndexRoute
   '/personas/': typeof AuthenticatedPersonasIndexRoute
+  '/api/public/slack/events': typeof ApiPublicSlackEventsRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/personas/$id': typeof AuthenticatedPersonasIdRoute
   '/bets': typeof AuthenticatedBetsIndexRoute
   '/personas': typeof AuthenticatedPersonasIndexRoute
+  '/api/public/slack/events': typeof ApiPublicSlackEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/_authenticated/personas/$id': typeof AuthenticatedPersonasIdRoute
   '/_authenticated/bets/': typeof AuthenticatedBetsIndexRoute
   '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
+  '/api/public/slack/events': typeof ApiPublicSlackEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/personas/$id'
     | '/bets/'
     | '/personas/'
+    | '/api/public/slack/events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/personas/$id'
     | '/bets'
     | '/personas'
+    | '/api/public/slack/events'
   id:
     | '__root__'
     | '/_authenticated'
@@ -187,11 +198,13 @@ export interface FileRouteTypes {
     | '/_authenticated/personas/$id'
     | '/_authenticated/bets/'
     | '/_authenticated/personas/'
+    | '/api/public/slack/events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicSlackEventsRoute: typeof ApiPublicSlackEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPersonasIdRouteImport
       parentRoute: typeof AuthenticatedPersonasRoute
     }
+    '/api/public/slack/events': {
+      id: '/api/public/slack/events'
+      path: '/api/public/slack/events'
+      fullPath: '/api/public/slack/events'
+      preLoaderRoute: typeof ApiPublicSlackEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -353,6 +373,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicSlackEventsRoute: ApiPublicSlackEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
