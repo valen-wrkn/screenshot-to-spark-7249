@@ -16,6 +16,8 @@ type Client = SupabaseClient<Database>;
 
 const gateway = "https://connector-gateway.lovable.dev/slack/api";
 const publishedUrl = "https://screenshot-to-spark-7249.lovable.app";
+// Shown as the sender so notices read as coming from the platform, not from a person.
+const botName = "Pyra · Pirámide de Skills";
 const lookupReply = z.object({ ok: z.boolean(), user: z.object({ id: z.string() }).optional() });
 const openReply = z.object({ ok: z.boolean(), channel: z.object({ id: z.string() }).optional() });
 const postReply = z.object({ ok: z.boolean() });
@@ -71,7 +73,12 @@ async function sendDirect(email: string, text: string): Promise<boolean> {
     }
     const posted = await callSlack(postReply, "chat.postMessage", {
       method: "POST",
-      body: JSON.stringify({ channel: opened.channel.id, text, unfurl_links: false }),
+      body: JSON.stringify({
+        channel: opened.channel.id,
+        text,
+        unfurl_links: false,
+        username: botName,
+      }),
     });
     return posted?.ok === true;
   } catch {
