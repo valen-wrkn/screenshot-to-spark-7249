@@ -4,3 +4,4 @@
 - Read the cycle name and state from `ciclos` through `useSkills().cycle`, never a literal; cycle changes go only through the superadmin-checked `cycle_action` database function, and RLS blocks evaluation writes while no cycle is open.
 - Opening a cycle moves live evaluations and conversations to the `*_historial` tables; live tables always hold only the newest cycle, so they need no cycle column.
 - Change a person's team, leader, level and role only through `admin_update_person`; mirror its rules in `profileProblem` and surface its P0001 messages, so screen and database do not drift.
+- Bet documents are read by AI only to prefill the open/propose form: never persist the document, gate the read with `canImportBet`, and pass the output through `draftFromDocument` so imported values obey the same Bet rules as manual entry.

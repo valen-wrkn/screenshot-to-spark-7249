@@ -36,6 +36,7 @@ import {
   planProblem,
 } from "./bets-model";
 import type { Bet, BetGoal, BetHardGoal, BetType } from "./bets-model";
+import { BetDocumentImport } from "./bet-import-panel";
 
 export function PersonSelector({
   label,
@@ -155,6 +156,22 @@ function BetPlanForm({
         void submit();
       }}
     >
+      {(mode === "propose" || mode === "open") && (
+        <BetDocumentImport
+          person={person}
+          onDraft={(draft) => {
+            setType(draft.type);
+            setHardGoals(draft.hardGoals);
+            setGoals(draft.goals);
+            setPlan(draft.plan);
+            setAgreements(draft.agreements);
+            setStart(draft.start);
+            setDuration(draft.duration);
+            setRationale(draft.rationale);
+            setError("");
+          }}
+        />
+      )}
       {mode === "propose" && (
         <div className="info-band">
           <strong>¿Qué tipo de Bet es?</strong>

@@ -22,6 +22,8 @@
 - [x] **Administración de personas:** desde «Usuarios», superadmins editan equipo, líder, puesto, nivel y rol. Se probaron cambios y restricciones y se restauró la persona de prueba.
 - [x] **Administración de ciclos:** desde «Ciclo», superadmins cierran, reabren y abren un ciclo nuevo con nombre propio. Cerrado queda en solo lectura; al abrir otro, lo anterior pasa al historial y el nuevo empieza en blanco. Cerrar y reabrir se probó; abrir uno nuevo todavía no. Bets y Top Talent son independientes del ciclo.
 
+- [x] **Carga de Bets desde un documento:** al proponer o abrir un Bet se sube un Word (.docx) o se pega el texto y la IA completa el formulario para revisar; el documento no se guarda. Probado con un documento ficticio.
+
 ## 2. Próximos pasos recomendados
 
 | Orden | Pendiente | Qué falta / de quién depende |
