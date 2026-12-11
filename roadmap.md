@@ -1,50 +1,60 @@
-# Roadmap
-- [x] Leader evaluation: mandatory evidence text per rated skill, stored with the rating and shown in the comparison; rule tested, not yet seen in a signed-in session.
-- [x] Feedback AI: summary scoped to the conversation's person only, written as the leader speaking to them, with what works, improvements, decisions, next development step and agreements; verified with a real three-person transcript.
-- [x] Apply the official Workana identity across the app: logos, ring favicon, brand colours and typography; lint, 65 tests and signed-out desktop/mobile visuals passed.
-- [x] Add transcript upload/paste and AI conclusions, highlights and agreements to the feedback conversation, with review before saving.
-- [x] Resolve Fathom source choice: upload or paste exported transcripts, without connecting Fathom accounts.
-- [x] Verify feedback authorization rules, real AI generation, isolated review/apply interactions and mobile layout; lint passed and all 38 tests passed.
-- [ ] Verify AI feedback generation, saved readback and simulation inside an authenticated conversation (blocked: external backend cannot mint an agent session; requires the user's real login).
-- [x] Change Ana Duarte's superadmin email to valentina@workana.com and verify the magic-link request.
-- [x] Confirm Ana's person and login emails match the requested address; verify existing successful email/login logs and acceptance of a new link request; test expired-link recovery and deferred identity transitions.
-- [x] Implement the nine Prompt 1 screens using the uploaded fictional CSV data.
-- [x] Implement role simulation, team scope, visibility and evaluation workflow rules.
-- [x] Verify permission rules, central workflow and mobile layout; run lint and tests.
-- [x] Verify the user's existing database connection (external project connected).
-- [x] Implement Prompt 2 database schema, CSV seed and database-enforced permissions.
-- [x] Implement magic-link login, linked users and superadmin-only role simulation.
-- [x] Link the supplied real email to Ana Duarte for superadmin magic-link access.
-- [x] Verify signed-out desktop/mobile routes, email-provider settings, data counts and 24 automated tests; report table policies and test-user access.
-- [ ] Verify authenticated reads, writes and simulation end-to-end (blocked: external backend does not support agent session minting; requires the user's real login).
-- [x] Verify the latest magic link reaches the user's inbox and opens the authenticated app after the callback correction (user confirmed successful login).
-- [x] Diagnose and implement confidential Bet lifecycle: opening, plans, checkpoints, review, closing/extension, history and audit.
-- [x] Add calendar creation/update/cancellation, app reminders, simulated Slack and superadmin-only test date.
-- [x] Seed Joaquín's active Bet, Hernán as candidate and one closed example; verify database permissions and lifecycle tests.
-- [ ] Email reminders (on hold: user chose Slack instead; Slack stays simulated).
-- [x] Include simulated Slack reminder previews (user confirmed simulated).
-- [ ] Verify Bet screens inside a signed-in session (blocked: external backend cannot mint an agent session; requires the user's login).
-- [ ] Next (user's order): user tests the full Bet flow with her current login.
-- [ ] Prompt 3 bulk-load screen for superadmins (not built; the first real load was done directly from the returned spreadsheet).
-- [x] Pilot: add Tomás (tomas@workana.com) as superadmin, email + password sign-in with in-app password change, verified signed in as Tomás on Bets.
-- [x] Publish requested for the pilot at https://screenshot-to-spark-7249.lovable.app.
-- [ ] Later: Google sign-in (user chose Google; needs Google provider configured in Supabase).
-- [x] Load the 48 real people from planilla-personas_1.xlsx, replacing fictional data and accounts; Maico Perez added as third superadmin with a password account.
-- [x] Mark the 15 people flagged «bet» as Bets pending opening, shown under «Por abrir» on the Bets screen; verified signed in as Maico (14 listed, his own hidden).
-- [x] Bet types (underperformance, growth, new hire) with weighted hard role goals and four-weekly check-ins after day 84; rules tested, opening one not seen in a superadmin session.
-- [x] Fictional test person «Prueba Finance» reporting to Matías Brenta.
-- [x] Matías Brenta: password account (no email) and team Bet visibility; verified signed in as him.
+# Roadmap · Pirámide de Skills
 
-- [x] Set underperformance maximum to 90 days and growth duration to 90 days for quarterly review; enforced in forms, action validation and database; 30 Bet tests and lint passed.
+**Actualizado:** 11 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
 
-- [x] Leader proposes a Bet (type, rationale, goals, plan) and People confirms or discards it; database-enforced, «Propuestos» section; verified in the browser as Matías and Maico on «Prueba Finance» (test Bets removed afterwards).
-- [ ] Waiting on user: People review guide (not attached yet) to align Bet fields and help texts; and whether «nueva posición» is for an existing person or someone not yet loaded.
-- [x] Pause self-evaluation: cycle is leader evaluation, conversation and sharing; hidden for everyone and rejected on save; rules tested and seen in the browser.
-- [x] Real Slack notices: shared feedback minute to collaborator and leader; Bet proposal to People plus notice on Inicio and bell; rules tested, Slack delivery checked only with a preview to the connected account.
-- [x] Slack notices sent from the bot connection «Pyra» with the sender name «Pyra · Pirámide de Skills»; real delivery checked with a test message to Valentina only; lookup of Matías by email works. Full share flow in a signed-in session not exercised.
+**Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
-- [x] Restrict proactive Bet notices to the configured Valentina account in Slack, Inicio and bell, without changing People review access; explain feedback delivery confirmation. Lint and 87 tests passed; authenticated delivery not re-tested because external Supabase cannot mint an agent session.
-- [x] Notices for «Prueba Finance» reach Valentina in Slack through a server-only alias (her email cannot be reused: emails are unique and tied to sign-in); rule tested, full share flow left for the user to try.
-- [x] Superadmin edits team, leader, job, level and platform role from «Usuarios» (database-enforced); verified in the browser as Maico on «Prueba Finance» (restored afterwards).
-- [x] Superadmin closes, reopens and opens evaluation cycles from «Ciclo»; closed cycle is read-only; cycle name replaces the fixed «Q4 2026»; close and reopen verified in the browser. Opening a new cycle (archives the previous one) not exercised, to keep real data in place.
-- [ ] Not built: a screen to read previous cycles from the history tables.
+## 1. Lo que ya se logró
+
+- [x] **Plataforma y marca:** nueve pantallas iniciales, identidad oficial de Workana, logo, ícono, colores y tipografías; primera versión publicada.
+- [x] **Ingreso y permisos:** ingreso por email y contraseña o link, cambio de contraseña, datos guardados y acceso por rol y equipo; «Ver como…» para superadmins. Valentina confirmó el ingreso por link y se probaron accesos de Tomás, Maico y Matías.
+- [x] **Personas reales:** carga inicial de 48 personas con equipo, puesto, nivel, líder y acceso; reemplazo de datos ficticios, corrección del correo de Edu y 15 personas marcadas como «Por abrir» en Bets en esa carga. Cargar la planilla no envió invitaciones.
+- [x] **Piloto:** Valentina, Tomás y Maico como superadmins; Matías con cuenta de líder y permiso de talento; «Prueba Finance» le reporta a Matías.
+- [x] **Evaluación del líder:** calificación por skill y evidencias/ejemplos obligatorios para justificar cada calificación.
+- [x] **Conversación y devolución:** guardar notas y acuerdos y compartir la devolución; la persona puede verla en «Mi evaluación» después de compartirla.
+- [x] **Resumen con IA:** subir o pegar una transcripción, incluida una exportada desde Fathom; resumen editable de lo que funciona, mejoras, decisiones, desarrollo y acuerdos. Se enfoca en una sola persona y habla con la voz directa del líder; no guarda ni comparte automáticamente.
+- [x] **Ciclo simplificado:** evaluación del líder → conversación 1:1 → devolución compartida. La autoevaluación está oculta y en pausa; los registros anteriores se conservan.
+- [x] **Bets:** underperformance, crecimiento y nueva contratación; motivos, objetivos hard con pesos que suman 100 %, plan, responsables, check-ins, decisión, cierre, extensión, historial y auditoría. Underperformance: máximo total de 90 días; crecimiento: 90 días.
+- [x] **Propuestas del líder:** líder con permiso de talento propone para su equipo; People revisa, ajusta y confirma o descarta. El seguimiento empieza al confirmar. Se probó como Matías y Maico con «Prueba Finance» y después se eliminaron los Bets de prueba.
+- [x] **Confidencialidad y calendario:** la persona evaluada no ve su Bet ni al simular su acceso; descarga de calendario con actualizaciones y cancelaciones, solo para líder y People; avisos dentro de la plataforma y fecha de prueba para superadmins.
+- [x] **Slack de la plataforma:** conexión de bot «Pyra», no la cuenta personal de Valentina. Avisos de propuestas de Bet solo a Valentina; minuta de feedback al colaborador y su líder, con confirmación de envío o de quién no pudo recibirla. Se envió una prueba real a Valentina y se encontró a Matías por correo.
+- [x] **Prueba de feedback en Finance:** los avisos de «Prueba Finance» se redirigen al Slack de Valentina, sin cambiar su identidad ni su ingreso. Falta probar la devolución completa con Matías.
+- [x] **Administración de personas:** desde «Usuarios», superadmins editan equipo, líder, puesto, nivel y rol. Se probaron cambios y restricciones y se restauró la persona de prueba.
+- [x] **Administración de ciclos:** desde «Ciclo», superadmins cierran, reabren y abren un ciclo nuevo con nombre propio. Cerrado queda en solo lectura; al abrir otro, lo anterior pasa al historial y el nuevo empieza en blanco. Cerrar y reabrir se probó; abrir uno nuevo todavía no. Bets y Top Talent son independientes del ciclo.
+
+## 2. Próximos pasos recomendados
+
+| Orden | Pendiente | Qué falta / de quién depende |
+| --- | --- | --- |
+| 1 | **Publicar los últimos cambios de personas y ciclos** | Son los cambios más recientes; en la última respuesta seguían pendientes de publicación. No se publica nada por este pedido de roadmap. |
+| 2 | **Completar el piloto con Matías** | Probar evaluación → conversación → compartir; confirmar que la minuta llega a Valentina y Matías por Slack y que se ve el resultado guardado. También probar propuesta → aviso solo a Valentina → revisión de People. |
+| 3 | **Alinear con la guía de People Review** | Falta que Valentina adjunte la guía; después adaptar los campos y textos a ese proceso. |
+| 4 | **Construir la pantalla de carga masiva** | Subir planilla desde la plataforma, revisar altas, cambios y errores antes de confirmar y descargar un modelo. La primera carga ya se hizo, pero esta pantalla del Prompt 3 no está construida. |
+| 5 | **Construir la consulta de ciclos anteriores** | Los datos se archivan, pero todavía no hay una pantalla para leer evaluaciones y conversaciones de ciclos pasados. |
+| 6 | **Agregar ingreso con Google** | Elegido para más adelante; pendiente de configurar Google en Supabase e implementarlo y probarlo en la plataforma. |
+
+## 3. Construido, pero falta validar de punta a punta
+
+- [ ] **Feedback y Slack:** guardar una conversación con resumen de IA, volver a abrirla, compartirla y confirmar ambos mensajes reales. La prueba aislada del bot no reemplaza este recorrido.
+- [ ] **Vista del colaborador:** comprobar con una sesión de colaborador que ve la devolución compartida y no la conversación antes de compartirla.
+- [ ] **Bets completos:** terminar un Bet de prueba con check-ins, modificación del plan, decisión, cierre/extensión e historial; revisar también la descarga, actualización y cancelación del calendario. Propuesta y confirmación sí se probaron en pantalla.
+- [ ] **Simulación completa:** revisar lectura, guardado y límites al usar «Ver como…», especialmente en conversación y Bets. Hay pruebas de permisos, pero no está registrada la verificación completa de todos esos recorridos.
+- [ ] **Nuevo ciclo:** probar la apertura y comprobar que lo anterior queda archivado y el nuevo empieza vacío. No se hizo para no mover las evaluaciones reales; requiere coordinar una prueba segura o el cambio real de ciclo.
+
+## 4. Decisiones y dependencias abiertas
+
+- [ ] **«Nueva posición»:** definir si es un cambio de rol de alguien ya cargado o una persona que todavía no ingresó. Hoy las propuestas son para personas existentes; no hay un flujo específico para dar de alta a alguien desde la propuesta.
+- [ ] **Momento del aviso de Bet:** hoy el aviso real se dispara cuando el líder **propone**. Si también se quiere un aviso al **confirmar/abrir** el Bet, falta definirlo y construirlo; no son el mismo evento.
+- [ ] **Protección contra contraseñas filtradas:** pendiente de activación por quien administra el Supabase externo y de un nuevo escaneo para confirmarla. La última revisión indicó que requiere plan Pro o superior; no se marcó como resuelta.
+
+La última revisión registrada reportó otras dos advertencias de seguridad además de la anterior; no se resolvieron ni se reevaluaron en este pedido. No se cambian ni se ignoran sin un pedido específico.
+
+## 5. En pausa o fuera del alcance actual
+
+- **Autoevaluación:** pausada por decisión de Valentina; no es una tarea pendiente de reactivación.
+- **Recordatorios automáticos de ciclo y check-ins por Slack:** siguen simulados. Los avisos reales actuales son propuestas de Bet y devoluciones compartidas; automatizar recordatorios necesita una nueva decisión de alcance.
+- **Recordatorios por email:** en pausa porque se eligió Slack.
+- **Conexión directa con Fathom:** no se eligió; se usa subir o pegar la transcripción exportada.
+- **Integración directa con Google Calendar:** no forma parte de lo construido; requiere aprobación de IT. Hoy se descarga un archivo de calendario.
+
+**Recomendación:** primero publicar y completar el piloto con Matías; después priorizar la guía de People Review, la carga masiva y la consulta del historial. Resolver la protección de contraseñas en paralelo, sin reactivar lo que quedó en pausa.
