@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calibrationMessage,
   deliveryNote,
   feedbackMessage,
   feedbackRecipients,
@@ -95,5 +96,12 @@ describe("Slack notices", () => {
     expect(slackAddress(bruno.email, aliases)).toBe(bruno.email);
     expect(slackAddress(bruno.email, "")).toBe(bruno.email);
     expect(slackAddress("prueba@example.com", "prueba@example.com=")).toBe("prueba@example.com");
+  });
+  it("the calibration notice tells the leader what to do and carries no ratings", () => {
+    const text = calibrationMessage({ person: "Prueba Finance", url: "https://app/personas/49" });
+    expect(text).toContain("Evaluación calibrada · Prueba Finance");
+    expect(text).toContain("Guardá la versión final");
+    expect(text).toContain("conversación 1:1");
+    expect(text).not.toMatch(/below|meets|exceeds|\bBE\b|\bME\b|\bEE\b/iu);
   });
 });

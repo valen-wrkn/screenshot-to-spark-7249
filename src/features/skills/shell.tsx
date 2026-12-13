@@ -28,7 +28,8 @@ import {
 } from "@/components/ui/select";
 import { useSkills } from "./context";
 import { Avatar } from "./shared";
-import { canSeeTalent, cycleStatus } from "./model";
+import {
+  calibrationPending, canSeeTalent, cycleStatus } from "./model";
 import { ChangePasswordButton, SignOutButton } from "./auth";
 import { WorkanaLogo, WorkanaRing } from "./brand";
 
@@ -62,6 +63,13 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
     cycle,
   } = useSkills();
   const proposals = betNoticesEnabled ? bets.filter((bet) => bet.status === "propuesto").length : 0;
+  const calibrations = calibrationPending(viewer, people).length;
+  const calibrationNotice =
+    calibrations === 0
+      ? ""
+      : viewer.role === "superadmin"
+        ? `Tenés ${calibrations} ${calibrations === 1 ? "evaluación lista" : "evaluaciones listas"} para calibrar en Ciclo.`
+        : `People calibró ${calibrations} ${calibrations === 1 ? "evaluación" : "evaluaciones"} de tu equipo: hacé los ajustes y guardá la versión final.`;
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -233,9 +241,16 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
               title="Avisos del ciclo"
               onClick={() => {
                 notify(
-                  proposals === 0
+                  proposals === 0 && calibrations === 0
                     ? `Ciclo ${cycle.name} · ${cycleStatus(cycle).toLowerCase()}. No tenés avisos pendientes.`
-                    : `Tenés ${proposals} ${proposals === 1 ? "propuesta de Bet" : "propuestas de Bet"} para revisar en Bets.`,
+                    : [
+                        calibrationNotice,
+                        proposals === 0
+                          ? ""
+                          : `Tenés ${proposals} ${proposals === 1 ? "propuesta de Bet" : "propuestas de Bet"} para revisar en Bets.`,
+                      ]
+                        .filter((part) => part !== "")
+                        .join(" "),
                 );
               }}
             >

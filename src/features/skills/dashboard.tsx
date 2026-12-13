@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSkills } from "./context";
 import { PageTitle, PeopleTable, RatingBadge } from "./shared";
+import { CalibrationQueue } from "./calibration";
 import { MyEvaluation } from "./evaluation";
 import { BetReminders, BetTestClock, ProposalNotice } from "./bets-ui";
 import {
@@ -35,7 +36,6 @@ import {
   levelOptions,
   cycleStepNames,
   selfEvaluationEnabled,
-  ratingsComplete,
 } from "./model";
 import type { Level } from "./model";
 
@@ -67,9 +67,7 @@ export function Dashboard(): ReactElement {
   }
   const team = teamFor(viewer, people);
   const submitted = team.filter((person) => person.submitted !== "").length;
-  const evaluated = team.filter((person) =>
-    ratingsComplete(person, skills, person.leaderRatings),
-  ).length;
+  const evaluated = team.filter((person) => person.stage === "final").length;
   const conversations = team.filter((person) => person.conversation.saved).length;
   const top = team.filter(
     (person) => visibleTalent(viewer, person, talentEnabled) && person.talent === "top",
@@ -92,7 +90,7 @@ export function Dashboard(): ReactElement {
       label: selfEvaluationEnabled ? "Autoevaluaciones" : "Evaluaciones del líder",
       value: selfEvaluationEnabled ? submitted : evaluated,
       total: `/ ${team.length}`,
-      foot: selfEvaluationEnabled ? "Enviadas" : "Completas",
+      foot: selfEvaluationEnabled ? "Enviadas" : "Con versión final",
       icon: ClipboardCheck,
       tone: "",
       to: "/ciclo",
@@ -175,6 +173,7 @@ export function Dashboard(): ReactElement {
         ))}
       </div>
       <BetTestClock />
+      <CalibrationQueue />
       {betNoticesEnabled && <ProposalNotice />}
       <BetReminders />
       <div className="section-heading">
@@ -277,7 +276,7 @@ export function Dashboard(): ReactElement {
         <div className="cycle-summary-grid">
           {cycleStepNames.map((label, index) => {
             const completed = team.filter(
-              (person) => cycleSteps(person, skills)[index] === true,
+              (person) => cycleSteps(person)[index] === true,
             ).length;
             return (
               <div className="cycle-summary-item" key={label}>
@@ -317,7 +316,7 @@ export function Dashboard(): ReactElement {
         </div>
         <PeopleTable
           people={team
-            .filter((person) => cycleProgress(person, skills) < 4 && person.id !== viewer.id)
+            .filter((person) => cycleProgress(person) < cycleStepNames.length && person.id !== viewer.id)
             .slice(0, 4)}
         />
       </section>

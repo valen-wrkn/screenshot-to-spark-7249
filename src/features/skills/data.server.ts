@@ -70,6 +70,7 @@ function personFromRow(
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: { date: "", notes: "", agreements: "", saved: false, shared: false },
   };
 }
@@ -95,6 +96,7 @@ export async function readSnapshot(
     contacts,
     cycles,
     focus,
+    stages,
   ] = await Promise.all([
     client.from("personas").select("*").order("created_at").order("id"),
     client.from("user_roles").select("*"),
@@ -111,6 +113,7 @@ export async function readSnapshot(
     client.rpc("bet_contacts"),
     client.from("ciclos").select("*").order("created_at", { ascending: false }),
     client.rpc("focus_skills"),
+    client.from("calibraciones").select("persona_id, estado"),
   ]);
   const results = [
     persons,
@@ -128,6 +131,7 @@ export async function readSnapshot(
     contacts,
     cycles,
     focus,
+    stages,
   ];
   if (results.some((result) => result.error !== null)) {
     throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
@@ -168,6 +172,15 @@ export async function readSnapshot(
         saved: true,
         shared: row.compartida,
       };
+    }
+  }
+  for (const row of stages.data ?? []) {
+    const person = personMap.get(row.persona_id);
+    if (
+      person !== undefined &&
+      (row.estado === "listo" || row.estado === "calibrado" || row.estado === "final")
+    ) {
+      person.stage = row.estado;
     }
   }
   for (const row of talent.data ?? []) {
@@ -348,6 +361,25 @@ export async function persistCycle(client: Client, action: CycleAction): Promise
   }
 }
 
+async function stageOf(client: Client, personId: string): Promise<string> {
+  const { data, error } = await client
+    .from("calibraciones")
+    .select("estado")
+    .eq("persona_id", personId)
+    .maybeSingle();
+  if (error !== null) {
+    throw new Error("No se pudo comprobar la etapa de la evaluación.");
+  }
+  return data?.estado ?? "borrador";
+}
+
+async function moveStage(client: Client, personId: string, step: string): Promise<void> {
+  const { error } = await client.rpc("calibration_action", { target: personId, action: step });
+  if (error !== null) {
+    throw new Error(ruleMessage(error, "No se pudo cambiar la etapa de la evaluación."));
+  }
+}
+
 export async function persistAction(
   client: Client,
   personId: string,
@@ -370,7 +402,18 @@ export async function persistAction(
   if (action.kind !== "permission" && action.kind !== "active") {
     await requireOpenCycle(client);
   }
+  if (action.kind === "stage") {
+    await moveStage(client, personId, action.step);
+    if (action.step === "calibrate") {
+      const { notifyCalibrated } = await import("./slack.server");
+      return notifyCalibrated(client, personId);
+    }
+    return "";
+  }
   if (action.kind === "leader") {
+    if ((await stageOf(client, personId)) === "final") {
+      throw new Error("La versión final ya está guardada: pedile a People que reabra los ajustes.");
+    }
     const rows = ratingRows(personId, action.ratings).map((row) => ({
       persona_id: row.persona_id,
       skill: row.skill,
@@ -386,6 +429,9 @@ export async function persistAction(
     const { error } = await client.from("evaluaciones").upsert(rows);
     if (error !== null) {
       throw new Error("No se pudo guardar la evaluación.");
+    }
+    if (action.next !== "none") {
+      await moveStage(client, personId, action.next);
     }
     return "";
   }
@@ -434,6 +480,11 @@ export async function persistAction(
       throw new Error("No se pudo cambiar el estado de la persona.");
     }
     return "";
+  }
+  if ((await stageOf(client, personId)) !== "final") {
+    throw new Error(
+      "La conversación 1:1 se habilita cuando People calibra la evaluación y guardás la versión final.",
+    );
   }
   if (action.kind === "share") {
     const { data, error } = await client

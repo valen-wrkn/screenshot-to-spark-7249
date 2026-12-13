@@ -66,6 +66,18 @@ export function proposalMessage(input: {
   ].join("\n");
 }
 
+// Tells the leader People calibrated an evaluation; it never carries ratings.
+export function calibrationMessage(input: { person: string; url: string }): string {
+  return [
+    `*Evaluación calibrada · ${escapeSlack(input.person)}*`,
+    `Ya calibramos tu evaluación de ${escapeSlack(input.person)} en el people review.`,
+    "• Hacé los ajustes que definimos.",
+    "• Guardá la versión final.",
+    "• Con eso ya podés tener la conversación 1:1 y compartir la devolución.",
+    `<${input.url}|Abrir la evaluación en Pirámide de Skills>`,
+  ].join("\n");
+}
+
 // The evaluated person must never learn about their Bet, even when they are People.
 export function proposalRecipients(
   superadmins: ReadonlyArray<SlackRecipient>,

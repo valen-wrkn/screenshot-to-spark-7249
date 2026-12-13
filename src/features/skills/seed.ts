@@ -97,6 +97,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -130,6 +131,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -161,6 +163,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -192,6 +195,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -229,6 +233,7 @@ export const initialPeople: Array<Person> = [
       bfa: "Cerré 3 cuentas que estaban frenadas, coordiné con Soporte y no necesité seguimiento. Armé una guía de objeciones que usa el equipo.",
     },
     submitted: "2026-11-03",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -266,6 +271,7 @@ export const initialPeople: Array<Person> = [
       bfa: "Hice mi prospección completa todas las semanas y probé 2 mensajes nuevos con IA.",
     },
     submitted: "2026-11-04",
+    stage: "final",
     conversation: {
       date: "2026-11-06",
       notes: "Hablamos de los dos gaps. Él los reconoce y pidió acompañamiento.",
@@ -304,6 +310,7 @@ export const initialPeople: Array<Person> = [
       bfa: "Me costó lanzar pruebas rápidas; quiero trabajar en eso el próximo ciclo.",
     },
     submitted: "2026-11-06",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -331,6 +338,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -360,6 +368,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -389,6 +398,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -432,6 +442,7 @@ export const initialPeople: Array<Person> = [
       d2d: "Migré el servicio de pagos sin incidentes y documenté el proceso para el resto del equipo.",
     },
     submitted: "2026-11-02",
+    stage: "final",
     conversation: {
       date: "2026-11-10",
       notes: "Repasamos sus tres EE. Hay buena coincidencia con su autoevaluación.",
@@ -463,6 +474,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -494,6 +506,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -523,6 +536,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -552,6 +566,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -577,6 +592,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -614,6 +630,7 @@ export const initialPeople: Array<Person> = [
       bfa: "Cerré la conciliación mensual en tiempo y automaticé un reporte que antes era manual.",
     },
     submitted: "2026-11-05",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -643,6 +660,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -672,6 +690,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",
@@ -701,6 +720,7 @@ export const initialPeople: Array<Person> = [
     selfRatings: {},
     evidence: {},
     submitted: "",
+    stage: "borrador",
     conversation: {
       date: "",
       notes: "",

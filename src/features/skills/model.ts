@@ -22,6 +22,9 @@ export interface Conversation {
   shared: boolean;
 }
 
+// The leader's evaluation goes from draft to final through People's calibration.
+export type Stage = "borrador" | "listo" | "calibrado" | "final";
+
 export interface Person {
   id: string;
   name: string;
@@ -39,6 +42,7 @@ export interface Person {
   selfRatings: Ratings;
   evidence: Partial<Record<SkillKey, string>>;
   submitted: string;
+  stage: Stage;
   conversation: Conversation;
 }
 
@@ -160,18 +164,77 @@ export const selfEvaluationEnabled: boolean = false;
 
 export const cycleStepNames: ReadonlyArray<string> = [
   ...(selfEvaluationEnabled ? ["Autoevaluación"] : []),
-  "Evaluación del líder",
+  "Borrador del líder",
+  "Calibración en people review",
+  "Versión final",
   "Conversación 1:1",
   "Devolución compartida",
 ];
 
-export function cycleSteps(person: Person, skills: ReadonlyArray<Skill>): Array<boolean> {
+export function cycleSteps(person: Person): Array<boolean> {
   return [
     ...(selfEvaluationEnabled ? [person.submitted !== ""] : []),
-    ratingsComplete(person, skills, person.leaderRatings),
+    person.stage !== "borrador",
+    person.stage === "calibrado" || person.stage === "final",
+    person.stage === "final",
     person.conversation.saved,
     person.conversation.shared,
   ];
+}
+
+export const stageNames: Readonly<Record<Stage, string>> = {
+  borrador: "Borrador · previo al people review",
+  listo: "Listo para calibrar",
+  calibrado: "Calibrada · faltan los ajustes",
+  final: "Versión final",
+};
+
+export const stageHelp: Readonly<Record<Stage, string>> = {
+  borrador:
+    "Esta evaluación es tu borrador para llevar al people review: todavía no está calibrada con People y la persona no la ve. Cuando termines, marcala como lista para calibrar.",
+  listo:
+    "People la va a revisar con vos en el people review. Hasta entonces podés seguir ajustando el borrador.",
+  calibrado:
+    "People ya la calibró en el people review. Hacé los ajustes que se definieron y guardá la versión final para habilitar la conversación 1:1.",
+  final:
+    "La evaluación quedó cerrada con lo acordado en el people review. Ya podés tener la conversación 1:1 y compartir la devolución.",
+};
+
+// Mirrors `calibration_action`: a draft is ready once every applicable skill has rating and evidence.
+export function evaluationComplete(person: Person, skills: ReadonlyArray<Skill>): boolean {
+  return (
+    ratingsComplete(person, skills, person.leaderRatings) &&
+    missingLeaderEvidence(person.leaderRatings, person.leaderEvidence).length === 0
+  );
+}
+
+// The 1:1 conversation is recorded and shared only on a calibrated, final evaluation.
+export function canConverse(person: Pick<Person, "stage">): boolean {
+  return person.stage === "final";
+}
+
+// Who is waiting on the viewer: People calibrates what is ready, leaders finish what was calibrated.
+export function calibrationPending(viewer: Person, people: ReadonlyArray<Person>): Array<Person> {
+  const wanted: Stage = viewer.role === "superadmin" ? "listo" : "calibrado";
+  return teamFor(viewer, people).filter(
+    (person) => person.id !== viewer.id && person.stage === wanted,
+  );
+}
+
+export function stageProblem(stage: Stage, step: "ready" | "calibrate" | "final" | "reopen"): string {
+  if (step === "ready" && stage !== "borrador") {
+    return "Esta evaluación ya está marcada como lista para calibrar.";
+  }
+  if (step === "calibrate" && stage !== "listo") {
+    return "Solo se puede calibrar una evaluación que el líder marcó como lista para calibrar.";
+  }
+  if (step === "final" && stage !== "calibrado") {
+    return "People todavía no marcó esta evaluación como calibrada.";
+  }
+  if (step === "reopen" && stage !== "final") {
+    return "Esta evaluación no tiene una versión final guardada.";
+  }
+  return "";
 }
 
 // The evaluated person cannot read ratings or an unshared conversation: for them the cycle
@@ -189,8 +252,8 @@ export function focusTitle(count: number): string {
   return count === 1 ? "Skill foco a trabajar" : "Skills foco a trabajar";
 }
 
-export function cycleProgress(person: Person, skills: ReadonlyArray<Skill>): number {
-  return cycleSteps(person, skills).filter(Boolean).length;
+export function cycleProgress(person: Person): number {
+  return cycleSteps(person).filter(Boolean).length;
 }
 
 export function candidate(person: Person, skills: ReadonlyArray<Skill>): "top" | "bet" | "" {

@@ -323,6 +323,114 @@ export type Database = {
           },
         ]
       }
+      calibraciones: {
+        Row: {
+          calibrado_el: string | null
+          calibrado_por: string | null
+          created_at: string
+          estado: string
+          final_el: string | null
+          listo_el: string
+          persona_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calibrado_el?: string | null
+          calibrado_por?: string | null
+          created_at?: string
+          estado: string
+          final_el?: string | null
+          listo_el?: string
+          persona_id: string
+          updated_at?: string
+        }
+        Update: {
+          calibrado_el?: string | null
+          calibrado_por?: string | null
+          created_at?: string
+          estado?: string
+          final_el?: string | null
+          listo_el?: string
+          persona_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calibraciones_calibrado_por_fkey"
+            columns: ["calibrado_por"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibraciones_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: true
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calibraciones_historial: {
+        Row: {
+          calibrado_el: string | null
+          calibrado_por: string | null
+          ciclo_id: string
+          created_at: string
+          estado: string
+          final_el: string | null
+          listo_el: string
+          persona_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          calibrado_el?: string | null
+          calibrado_por?: string | null
+          ciclo_id: string
+          created_at?: string
+          estado: string
+          final_el?: string | null
+          listo_el: string
+          persona_id: string
+          updated_at?: string
+        }
+        Update: {
+          calibrado_el?: string | null
+          calibrado_por?: string | null
+          ciclo_id?: string
+          created_at?: string
+          estado?: string
+          final_el?: string | null
+          listo_el?: string
+          persona_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calibraciones_historial_calibrado_por_fkey"
+            columns: ["calibrado_por"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibraciones_historial_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "ciclos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibraciones_historial_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ciclos: {
         Row: {
           abierto_el: string
@@ -717,6 +825,10 @@ export type Database = {
       }
       bet_action: { Args: { input: Json }; Returns: string }
       bet_contacts: { Args: Record<PropertyKey, never>; Returns: Json }
+      calibration_action: {
+        Args: { action: string; target: string }
+        Returns: undefined
+      }
       can_manage: { Args: { target: string }; Returns: boolean }
       cycle_action: {
         Args: { action: string; cycle_name: string }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { betType, betTypeNames } from "./bets-model";
 import {
+  calibrationMessage,
   deliveryNote,
   feedbackMessage,
   feedbackRecipients,
@@ -137,6 +138,31 @@ export async function notifyFeedbackShared(client: Client, personId: string): Pr
       leader === null ? null : { id: leader.id, name: leader.nombre, email: leader.email },
     ),
     text,
+  );
+}
+
+// Runs with People's own client after the calibration is stored; only the leader is told.
+export async function notifyCalibrated(client: Client, personId: string): Promise<string> {
+  const person = await client
+    .from("personas")
+    .select("id, nombre, lider")
+    .eq("id", personId)
+    .maybeSingle();
+  const leaderId = person.data?.lider ?? null;
+  if (person.data === null || leaderId === null) {
+    return "";
+  }
+  const leader = await client
+    .from("personas")
+    .select("id, nombre, email")
+    .eq("id", leaderId)
+    .maybeSingle();
+  if (leader.data === null) {
+    return "No se pudo avisar por Slack al líder: avisale por tu cuenta.";
+  }
+  return deliver(
+    [{ id: leader.data.id, name: leader.data.nombre, email: leader.data.email }],
+    calibrationMessage({ person: person.data.nombre, url: appUrl(`/personas/${personId}`) }),
   );
 }
 

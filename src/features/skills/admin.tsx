@@ -21,11 +21,12 @@ import {
   selfEvaluationEnabled,
   teamFor,
 } from "./model";
+import { CalibrationQueue } from "./calibration";
 import { CycleControl, EditPersonButton } from "./admin-forms";
 import { Avatar, PageTitle, Restricted } from "./shared";
 
 export function CyclePage(): ReactElement {
-  const { viewer, people, skills, notify, cycle } = useSkills();
+  const { viewer, people, notify, cycle } = useSkills();
   if (viewer.role === "colaborador") {
     return <Restricted />;
   }
@@ -46,6 +47,7 @@ export function CyclePage(): ReactElement {
         }
       />
       {viewer.role === "superadmin" && <CycleControl />}
+      <CalibrationQueue />
       <div className="table-section">
         <div className="table-scroll">
           <table className="people-table cycle-table">
@@ -79,7 +81,7 @@ export function CyclePage(): ReactElement {
                     </td>
                     {cycleStepNames.map((name, step) => {
                       const complete = team.filter(
-                        (person) => cycleSteps(person, skills)[step] === true,
+                        (person) => cycleSteps(person)[step] === true,
                       ).length;
                       return (
                         <td key={name}>

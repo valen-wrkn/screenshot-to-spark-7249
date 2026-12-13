@@ -66,8 +66,7 @@ export function TalentBadge({ person }: { person: Person }): ReactElement | null
 }
 
 export function StepProgress({ person }: { person: Person }): ReactElement {
-  const { skills } = useSkills();
-  const steps = cycleSteps(person, skills);
+  const steps = cycleSteps(person);
   return (
     <div className="step-progress">
       <div
@@ -179,8 +178,7 @@ export function CycleStepper({
   person: Person;
   steps?: ReadonlyArray<boolean>;
 }): ReactElement {
-  const { skills } = useSkills();
-  const steps = known ?? cycleSteps(person, skills);
+  const steps = known ?? cycleSteps(person);
   return (
     <div className="cycle-stepper">
       {cycleStepNames.map((label, index) => (

@@ -10,6 +10,8 @@ import {
   Archive,
   RotateCcw,
   LockKeyhole,
+  BadgeCheck,
+  Scale,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSkills } from "./context";
 import {
+  canConverse,
   canReadLeader,
   canReadSelf,
   canSeePerson,
@@ -37,6 +40,9 @@ import {
   ratingNames,
   ratingOptions,
   missingLeaderEvidence,
+  evaluationComplete,
+  stageHelp,
+  stageNames,
   selfEvaluationEnabled,
   skillsFor,
   visibleTalent,
@@ -86,10 +92,29 @@ export function RatingChooser({
 }
 
 function LeaderEvaluation({ person }: { person: Person }): ReactElement {
-  const { skills, updatePerson, savePerson, saving, cycle } = useSkills();
+  const { skills, updatePerson, savePerson, saving, cycle, viewer } = useSkills();
   const applicable = skillsFor(person, skills);
   const [checked, setChecked] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   const missing = missingLeaderEvidence(person.leaderRatings, person.leaderEvidence);
+  const locked = person.stage === "final";
+  const admin = viewer.role === "superadmin";
+  function save(next: "none" | "ready" | "final", message: string): void {
+    setChecked(true);
+    setIncomplete(false);
+    if (missing.length > 0) {
+      return;
+    }
+    if (next !== "none" && !evaluationComplete(person, skills)) {
+      setIncomplete(true);
+      return;
+    }
+    void savePerson(
+      person.id,
+      { kind: "leader", ratings: person.leaderRatings, evidence: person.leaderEvidence, next },
+      message,
+    );
+  }
   return (
     <>
       <div className="section-heading">
@@ -100,6 +125,14 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
             {applicable.length} skills calificados
           </p>
         </div>
+        <span className={`status-label stage-${person.stage}`}>
+          {person.stage === "borrador" ? <Scale size={14} /> : <Check size={14} />}
+          {stageNames[person.stage]}
+        </span>
+      </div>
+      <div className={`info-band stage-band stage-band-${person.stage}`}>
+        <strong>{stageNames[person.stage]}</strong>
+        <p>{stageHelp[person.stage]}</p>
       </div>
       {applicable.map((skill) => (
         <section className="skill-evaluation" key={skill.key}>
@@ -111,6 +144,7 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
           <RatingChooser
             skill={skill}
             rating={person.leaderRatings[skill.key]}
+            disabled={locked}
             onChange={(rating) => {
               updatePerson(person.id, {
                 leaderRatings: { ...person.leaderRatings, [skill.key]: rating },
@@ -126,6 +160,7 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
               placeholder="Contá situaciones concretas por las que este skill está en ese nivel."
               value={person.leaderEvidence[skill.key] ?? ""}
               maxLength={10_000}
+              disabled={locked}
               aria-invalid={checked && missing.includes(skill.key)}
               onChange={(event) => {
                 updatePerson(person.id, {
@@ -141,25 +176,87 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
           </div>
         </section>
       ))}
+      {incomplete && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Calificá todos los skills con su evidencia antes de continuar.
+        </p>
+      )}
       <div className="form-actions">
-        <span>La devolución todavía no es visible para la persona hasta que la compartas.</span>
-        <Button
-          disabled={saving || !cycle.open}
-          onClick={() => {
-            setChecked(true);
-            if (missing.length > 0) {
-              return;
-            }
-            void savePerson(
-              person.id,
-              { kind: "leader", ratings: person.leaderRatings, evidence: person.leaderEvidence },
-              `Evaluación de ${person.name} guardada.`,
-            );
-          }}
-        >
-          <Save />
-          Guardar evaluación
-        </Button>
+        <span>
+          {locked
+            ? "Versión final guardada: la persona no ve calificaciones ni evidencias."
+            : "La persona no ve este borrador ni las calificaciones."}
+        </span>
+        {!locked && (
+          <Button
+            variant="outline"
+            disabled={saving || !cycle.open}
+            onClick={() => {
+              save(
+                "none",
+                person.stage === "calibrado"
+                  ? `Ajustes de ${person.name} guardados.`
+                  : `Borrador de ${person.name} guardado.`,
+              );
+            }}
+          >
+            <Save />
+            {person.stage === "calibrado" ? "Guardar ajustes" : "Guardar borrador"}
+          </Button>
+        )}
+        {person.stage === "borrador" && (
+          <Button
+            disabled={saving || !cycle.open}
+            onClick={() => {
+              save("ready", `Borrador de ${person.name} listo para calibrar.`);
+            }}
+          >
+            <Send />
+            Listo para calibrar
+          </Button>
+        )}
+        {person.stage === "listo" && admin && (
+          <Button
+            disabled={saving || !cycle.open}
+            onClick={() => {
+              void savePerson(
+                person.id,
+                { kind: "stage", step: "calibrate" },
+                `Evaluación de ${person.name} calibrada.`,
+              );
+            }}
+          >
+            <BadgeCheck />
+            Marcar calibrada
+          </Button>
+        )}
+        {person.stage === "calibrado" && (
+          <Button
+            disabled={saving || !cycle.open}
+            onClick={() => {
+              save("final", `Versión final de ${person.name} guardada. Ya podés tener la 1:1.`);
+            }}
+          >
+            <BadgeCheck />
+            Guardar versión final
+          </Button>
+        )}
+        {locked && admin && (
+          <Button
+            variant="outline"
+            disabled={saving || !cycle.open}
+            onClick={() => {
+              void savePerson(
+                person.id,
+                { kind: "stage", step: "reopen" },
+                `Ajustes de ${person.name} reabiertos.`,
+              );
+            }}
+          >
+            <RotateCcw />
+            Reabrir ajustes
+          </Button>
+        )}
       </div>
     </>
   );
@@ -252,6 +349,18 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
   const [dirty, setDirty] = useState(false);
   const [confirmShare, setConfirmShare] = useState(false);
   const canShare = canShareFeedback(draft, dirty);
+  if (!canConverse(person)) {
+    return (
+      <div className="empty-state">
+        <LockKeyhole className="mx-auto mb-4" size={25} />
+        <h3>La conversación 1:1 se habilita con la versión final</h3>
+        <p className="mt-3">
+          Primero People calibra la evaluación en el people review; después hacés los ajustes y
+          guardás la versión final.
+        </p>
+      </div>
+    );
+  }
   async function save(): Promise<void> {
     const saved = { ...draft, saved: true };
     const success = await savePerson(
@@ -400,8 +509,8 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
           <DialogHeader>
             <DialogTitle>¿Compartir la devolución?</DialogTitle>
             <DialogDescription>
-              {person.name} va a poder ver las calificaciones de su líder, la comparación y los
-              acuerdos.
+              {person.name} va a recibir por Slack y ver en «Mi evaluación» los skills foco, el
+              resumen de la conversación y los acuerdos. No ve calificaciones ni evidencias.
             </DialogDescription>
           </DialogHeader>
           <div className="confirmation-actions">

@@ -7,6 +7,10 @@ import {
   canReadLeader,
   focusSkillNames,
   ownCycleSteps,
+  canConverse,
+  stageProblem,
+  evaluationComplete,
+  calibrationPending,
   canReadSelf,
   canSeeTalent,
   canShareFeedback,
@@ -24,6 +28,14 @@ import {
   visibleTalent,
 } from "@/features/skills/model";
 import type { Person, ProfileUpdate } from "@/features/skills/model";
+
+function staged(id: string, stage: Person["stage"]): Array<Person> {
+  const people: Array<Person> = [];
+  for (const item of initialPeople) {
+    people.push(Object.assign({}, item, { stage: item.id === id ? stage : "borrador" }));
+  }
+  return people;
+}
 
 function person(name: string): Person {
   const found = initialPeople.find((item) => item.name === name);
@@ -108,8 +120,8 @@ describe("Evaluation rules", () => {
     const diego = person("Diego Fuentes");
     expect(diego.conversation.shared).toBe(true);
     expect(canReadLeader(diego, diego, initialPeople)).toBe(false);
-    expect(ownCycleSteps(diego)).toEqual([true, true, true]);
-    expect(ownCycleSteps(person("Joaquín Mena"))).toEqual([false, false, false]);
+    expect(ownCycleSteps(diego)).toEqual([true, true, true, true, true]);
+    expect(ownCycleSteps(person("Joaquín Mena"))).toEqual([false, false, false, false, false]);
   });
   it("skills rated below expectations are the person's focus skills", () => {
     const [first, second] = initialSkills;
@@ -143,15 +155,64 @@ describe("Evaluation rules", () => {
     expect(betDecision("2026-11-02")).toBe("2027-01-31");
     expect(betDays("2026-11-02", "2027-03-01")).toBe(90);
   });
-  it("the self evaluation is paused: the cycle is leader evaluation, conversation and sharing", () => {
+  it("the cycle goes draft, calibration, final version, 1:1 and shared feedback", () => {
     expect(selfEvaluationEnabled).toBe(false);
     expect(cycleStepNames).toEqual([
-      "Evaluación del líder",
+      "Borrador del líder",
+      "Calibración en people review",
+      "Versión final",
       "Conversación 1:1",
       "Devolución compartida",
     ]);
-    expect(cycleSteps(person("Diego Fuentes"), initialSkills)).toEqual([true, true, true]);
-    expect(cycleProgress(person("Joaquín Mena"), initialSkills)).toBe(2);
+    const draft: Person = { ...person("Sergio Ledesma"), stage: "borrador" };
+    expect(cycleSteps(draft).slice(0, 3)).toEqual([false, false, false]);
+    expect(cycleSteps({ ...draft, stage: "listo" }).slice(0, 3)).toEqual([true, false, false]);
+    expect(cycleSteps({ ...draft, stage: "calibrado" }).slice(0, 3)).toEqual([true, true, false]);
+    expect(cycleSteps(person("Diego Fuentes"))).toEqual([true, true, true, true, true]);
+    expect(cycleProgress(person("Joaquín Mena"))).toBe(4);
+  });
+  it("the 1:1 conversation opens only on a calibrated final version", () => {
+    expect(canConverse({ stage: "borrador" })).toBe(false);
+    expect(canConverse({ stage: "listo" })).toBe(false);
+    expect(canConverse({ stage: "calibrado" })).toBe(false);
+    expect(canConverse({ stage: "final" })).toBe(true);
+  });
+  it("each stage change needs the stage before it", () => {
+    expect(stageProblem("borrador", "ready")).toBe("");
+    expect(stageProblem("borrador", "calibrate")).not.toBe("");
+    expect(stageProblem("listo", "calibrate")).toBe("");
+    expect(stageProblem("listo", "final")).not.toBe("");
+    expect(stageProblem("calibrado", "final")).toBe("");
+    expect(stageProblem("final", "reopen")).toBe("");
+  });
+  it("a draft is ready to calibrate once every skill has rating and evidence", () => {
+    const sergio = person("Sergio Ledesma");
+    const full: Person = {
+      ...sergio,
+      leaderRatings: { e2e: "ME", la: "ME", bfa: "BE" },
+      leaderEvidence: { e2e: "Cerró el proyecto.", la: "Aplicó IA.", bfa: "Esperó aprobación." },
+    };
+    expect(evaluationComplete(full, initialSkills)).toBe(true);
+    expect(evaluationComplete({ ...full, leaderEvidence: { e2e: "x" } }, initialSkills)).toBe(false);
+    expect(evaluationComplete({ ...full, leaderRatings: { e2e: "ME" } }, initialSkills)).toBe(false);
+  });
+  it("People sees evaluations ready to calibrate and leaders the calibrated ones", () => {
+    const bruno = person("Bruno Acosta");
+    const team = teamFor(bruno, initialPeople);
+    const first = team[0];
+    if (first === undefined) {
+      throw new Error("Missing team");
+    }
+    const admin = initialPeople.find((item) => item.role === "superadmin");
+    if (admin === undefined) {
+      throw new Error("Missing superadmin");
+    }
+    const ready = staged(first.id, "listo");
+    expect(calibrationPending(admin, ready).map((item) => item.id)).toEqual([first.id]);
+    expect(calibrationPending(bruno, ready)).toEqual([]);
+    const calibrated = staged(first.id, "calibrado");
+    expect(calibrationPending(bruno, calibrated).map((item) => item.id)).toEqual([first.id]);
+    expect(calibrationPending(admin, calibrated)).toEqual([]);
   });
 });
 
