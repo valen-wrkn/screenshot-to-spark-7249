@@ -26,6 +26,8 @@
 
 - [x] **Carga de Bets desde un documento:** al proponer o abrir un Bet se sube un Word (.docx) o se pega el texto y la IA completa el formulario para revisar; el documento no se guarda. Probado con un documento ficticio.
 
+- **Calibración con People:** el líder arma el borrador y lo marca «Listo para calibrar»; People marca «Calibrada» tras el people review (aviso al líder por plataforma y Slack); el líder ajusta, guarda la versión final y recién ahí se habilita la 1:1.
+
 ## 2. Próximos pasos recomendados
 
 | Orden | Pendiente | Qué falta / de quién depende |
@@ -44,6 +46,8 @@
 - [ ] **Bets completos:** terminar un Bet de prueba con check-ins, modificación del plan, decisión, cierre/extensión e historial; revisar también la descarga, actualización y cancelación del calendario. Propuesta y confirmación sí se probaron en pantalla.
 - [ ] **Simulación completa:** revisar lectura, guardado y límites al usar «Ver como…», especialmente en conversación y Bets. Hay pruebas de permisos, pero no está registrada la verificación completa de todos esos recorridos.
 - [ ] **Nuevo ciclo:** probar la apertura y comprobar que lo anterior queda archivado y el nuevo empieza vacío. No se hizo para no mover las evaluaciones reales; requiere coordinar una prueba segura o el cambio real de ciclo.
+
+- **Calibración:** falta que Valentina pruebe «Marcar calibrada» desde su sesión y confirme que a Matías le llega el aviso por Slack.
 
 ## 4. Decisiones y dependencias abiertas
 
