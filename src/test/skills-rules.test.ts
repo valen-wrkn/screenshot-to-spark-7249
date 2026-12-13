@@ -5,6 +5,8 @@ import {
   betDecision,
   candidate,
   canReadLeader,
+  focusSkillNames,
+  ownCycleSteps,
   canReadSelf,
   canSeeTalent,
   canShareFeedback,
@@ -102,9 +104,21 @@ describe("Evaluation rules", () => {
     const joaquin = person("Joaquín Mena");
     expect(canReadLeader(joaquin, joaquin, initialPeople)).toBe(false);
   });
-  it("Diego can read the shared feedback", () => {
+  it("Diego never reads his own ratings, even after the feedback is shared", () => {
     const diego = person("Diego Fuentes");
-    expect(canReadLeader(diego, diego, initialPeople)).toBe(true);
+    expect(diego.conversation.shared).toBe(true);
+    expect(canReadLeader(diego, diego, initialPeople)).toBe(false);
+    expect(ownCycleSteps(diego)).toEqual([true, true, true]);
+    expect(ownCycleSteps(person("Joaquín Mena"))).toEqual([false, false, false]);
+  });
+  it("skills rated below expectations are the person's focus skills", () => {
+    const [first, second] = initialSkills;
+    if (first === undefined || second === undefined) {
+      throw new Error("Missing seed skills");
+    }
+    expect(focusSkillNames({ [first.key]: "BE", [second.key]: "ME" }, initialSkills)).toEqual([
+      first.name,
+    ]);
   });
   it("leaders cannot read another team's self evaluation", () => {
     expect(canReadSelf(person("Mateo Salinas"), person("Diego Fuentes"), initialPeople)).toBe(

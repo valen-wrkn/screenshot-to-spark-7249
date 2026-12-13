@@ -1,5 +1,5 @@
-import { formatDate, ratingNames } from "./model";
-import type { Rating } from "./model";
+import { conversationSections } from "./feedback-ai";
+import { focusTitle, formatDate } from "./model";
 
 export interface SlackRecipient {
   id: string;
@@ -20,29 +20,35 @@ function escapeSlack(value: string): string {
     .replaceAll(/\*\*(?<bold>[^*\n]+)\*\*/gu, "*$<bold>*");
 }
 
+// The minute never carries ratings: skills rated below reach the person only as focus skills.
 export function feedbackMessage(input: {
   name: string;
   date: string;
-  ratings: ReadonlyArray<{ skill: string; rating: Rating }>;
+  leader: string;
+  focus: ReadonlyArray<string>;
   notes: string;
   agreements: string;
   url: string;
 }): string {
   const lines = [
     `*People Review · ${escapeSlack(input.name)}*`,
-    `Conversación del ${formatDate(input.date)}`,
+    input.leader === ""
+      ? `Resumen de la conversación del ${formatDate(input.date)}`
+      : `Resumen de la conversación del ${formatDate(input.date)} con ${escapeSlack(input.leader)}`,
   ];
-  if (input.ratings.length > 0) {
-    lines.push("", "*Evaluación del líder*");
-    for (const item of input.ratings) {
-      lines.push(`• *${escapeSlack(item.skill)}:* ${ratingNames[item.rating]}`);
+  if (input.focus.length > 0) {
+    lines.push("", `*${focusTitle(input.focus.length)}*`);
+    for (const skill of input.focus) {
+      lines.push(`• ${escapeSlack(skill)}`);
     }
   }
-  lines.push("", "*Lo que conversamos*", escapeSlack(input.notes.trim()));
-  if (input.agreements.trim() !== "") {
-    lines.push("", "*Acuerdos y próximos pasos*", escapeSlack(input.agreements.trim()));
+  for (const section of conversationSections(input.notes, input.agreements)) {
+    lines.push("", `*${section.title}*`);
+    for (const line of section.lines) {
+      lines.push(section.lines.length === 1 ? escapeSlack(line) : `• ${escapeSlack(line)}`);
+    }
   }
-  lines.push("", `<${input.url}|Ver la devolución completa en Pirámide de Skills>`);
+  lines.push("", `<${input.url}|Ver el resumen en Pirámide de Skills>`);
   return lines.join("\n");
 }
 

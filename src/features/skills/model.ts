@@ -144,10 +144,8 @@ export function canReadLeader(
   person: Person,
   people: ReadonlyArray<Person>,
 ): boolean {
-  if (viewer.id === person.id) {
-    return person.conversation.shared;
-  }
-  return canSeePerson(viewer, person, people);
+  // The evaluated person never reads their own ratings, shared or not.
+  return viewer.id !== person.id && canSeePerson(viewer, person, people);
 }
 
 export function visibleTalent(
@@ -174,6 +172,21 @@ export function cycleSteps(person: Person, skills: ReadonlyArray<Skill>): Array<
     person.conversation.saved,
     person.conversation.shared,
   ];
+}
+
+// The evaluated person cannot read ratings or an unshared conversation: for them the cycle
+// is done once the feedback is shared.
+export function ownCycleSteps(person: Person): Array<boolean> {
+  return cycleStepNames.map(() => person.conversation.shared);
+}
+
+// Skills rated below expectations are named to the person only as "skills foco a trabajar".
+export function focusSkillNames(ratings: Ratings, skills: ReadonlyArray<Skill>): Array<string> {
+  return skills.flatMap((skill) => (ratings[skill.key] === "BE" ? [skill.name] : []));
+}
+
+export function focusTitle(count: number): string {
+  return count === 1 ? "Skill foco a trabajar" : "Skills foco a trabajar";
 }
 
 export function cycleProgress(person: Person, skills: ReadonlyArray<Skill>): number {

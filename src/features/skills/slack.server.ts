@@ -123,10 +123,10 @@ export async function notifyFeedbackShared(client: Client, personId: string): Pr
   const text = feedbackMessage({
     name: person.data.nombre,
     date: conversation.data.fecha,
-    ratings: ratings.data.map((row) => ({
-      skill: names.get(row.skill) ?? row.skill,
-      rating: row.calificacion,
-    })),
+    leader: leader?.nombre ?? "",
+    focus: ratings.data.flatMap((row) =>
+      row.calificacion === "BE" ? [names.get(row.skill) ?? row.skill] : [],
+    ),
     notes: conversation.data.notas,
     agreements: conversation.data.acuerdos,
     url: appUrl("/mi-evaluacion"),

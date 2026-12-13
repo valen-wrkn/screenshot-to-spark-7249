@@ -42,19 +42,41 @@ describe("Slack notices", () => {
     expect(text).toContain("Bruno propuso un Bet de crecimiento para Carla.");
     expect(text).toContain("<https://example.com/bets/1|");
   });
-  it("the feedback message carries ratings, notes and agreements", () => {
+  it("the feedback message names focus skills and never carries ratings", () => {
     const text = feedbackMessage({
       name: "Carla",
       date: "2026-12-01",
-      ratings: [{ skill: "Learning Agility", rating: "ME" }],
-      notes: "**Decisión:** foco en <ownership>",
+      leader: "Bruno",
+      focus: ["Learning Agility"],
+      notes:
+        "Lo que funciona\nDestrabaste la entrega con el equipo.\n\nLo que hay que mejorar\nNo surgió en la conversación.\n\nDecisiones\n**Decisión:** foco en <ownership>\nSos la dueña del plan.",
       agreements: "Revisar en marzo",
       url: "https://example.com/mi-evaluacion",
     });
     expect(text).toContain("*People Review · Carla*");
-    expect(text).toContain("• *Learning Agility:* Meets expectations");
-    expect(text).toContain("*Decisión:* foco en &lt;ownership&gt;");
+    expect(text).toContain("con Bruno");
+    expect(text).toContain("*Skill foco a trabajar*\n• Learning Agility");
+    expect(text).toContain("*Lo que funciona*\nDestrabaste la entrega con el equipo.");
+    expect(text).toContain(
+      "*Decisiones*\n• *Decisión:* foco en &lt;ownership&gt;\n• Sos la dueña del plan.",
+    );
     expect(text).toContain("*Acuerdos y próximos pasos*\nRevisar en marzo");
+    expect(text).not.toContain("Lo que hay que mejorar");
+    expect(text).not.toMatch(/expectations|Below|Meets|Exceeds/iu);
+  });
+  it("two or more focus skills are announced in plural, and none leaves the block out", () => {
+    const base = {
+      name: "Carla",
+      date: "2026-12-01",
+      leader: "",
+      notes: "Nota",
+      agreements: "",
+      url: "u",
+    };
+    expect(feedbackMessage({ ...base, focus: ["A", "B"] })).toContain(
+      "*Skills foco a trabajar*\n• A\n• B",
+    );
+    expect(feedbackMessage({ ...base, focus: [] })).not.toContain("foco a trabajar");
   });
   it("tells the sender who could not be reached", () => {
     expect(

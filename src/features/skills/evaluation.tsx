@@ -7,7 +7,6 @@ import {
   Check,
   Send,
   Save,
-  MessageSquare,
   Archive,
   RotateCcw,
   LockKeyhole,
@@ -29,8 +28,9 @@ import {
   canSeePerson,
   canShareFeedback,
   candidate,
-  cycleProgress,
   cycleStepNames,
+  focusTitle,
+  ownCycleSteps,
   formatDate,
   levelNames,
   ratingsComplete,
@@ -45,7 +45,7 @@ import type { Person, Skill, Rating } from "./model";
 import { Avatar, CycleStepper, PageTitle, RatingBadge, Restricted, TalentBadge } from "./shared";
 import { FeedbackAssistant } from "./feedback-assistant";
 import { analyzeFeedback } from "./feedback-ai.functions";
-import { appendFeedbackSummary } from "./feedback-ai";
+import { appendFeedbackSummary, conversationSections } from "./feedback-ai";
 import { OpenBetButton, ProposeBetButton } from "./bets-form";
 
 export function RatingChooser({
@@ -585,7 +585,7 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
 }
 
 export function MyEvaluation(): ReactElement {
-  const { viewer, skills } = useSkills();
+  const { viewer } = useSkills();
   return (
     <>
       <PageTitle
@@ -594,11 +594,11 @@ export function MyEvaluation(): ReactElement {
         description={`${viewer.job} · Nivel ${viewer.level} · ${levelNames[viewer.level]}`}
         action={
           <span className="cycle-pill">
-            {cycleProgress(viewer, skills)} de {cycleStepNames.length} pasos
+            {ownCycleSteps(viewer).filter(Boolean).length} de {cycleStepNames.length} pasos
           </span>
         }
       />
-      <CycleStepper person={viewer} />
+      <CycleStepper person={viewer} steps={ownCycleSteps(viewer)} />
       {selfEvaluationEnabled && <SelfEvaluation key={viewer.id} person={viewer} />}
       {selfEvaluationEnabled && viewer.submitted !== "" && !viewer.conversation.shared && (
         <Comparison person={viewer} />
@@ -609,27 +609,15 @@ export function MyEvaluation(): ReactElement {
             <strong>Tu devolución ya está compartida</strong>
             <p>Conversación del {formatDate(viewer.conversation.date)}</p>
           </div>
-          {selfEvaluationEnabled ? (
-            <Comparison person={viewer} />
-          ) : (
-            <LeaderFeedback person={viewer} />
-          )}
-          <div className="info-band">
-            <strong>
-              <MessageSquare size={15} className="inline mr-2" />
-              Acuerdos y próximos pasos
-            </strong>
-            <p>{viewer.conversation.agreements || "Sin acuerdos registrados."}</p>
-            <strong className="mt-4">Notas de la conversación</strong>
-            <p>{viewer.conversation.notes}</p>
-          </div>
+          {selfEvaluationEnabled && <Comparison person={viewer} />}
+          <FeedbackHighlights person={viewer} />
         </>
       ) : (
         <div className="info-band">
           <strong>Tu devolución está pendiente</strong>
           <p>
-            Las calificaciones de tu líder y los acuerdos van a estar disponibles cuando comparta la
-            devolución.
+            El resumen de la conversación y los acuerdos van a estar disponibles cuando tu líder
+            comparta la devolución.
           </p>
         </div>
       )}
@@ -637,43 +625,42 @@ export function MyEvaluation(): ReactElement {
   );
 }
 
-function LeaderFeedback({ person }: { person: Person }): ReactElement {
-  const { skills } = useSkills();
+// What the evaluated person gets: focus skills, summary and agreements; never ratings or evidence.
+function FeedbackHighlights({ person }: { person: Person }): ReactElement {
+  const { skills, focusSkills } = useSkills();
+  const focus = skills.filter((skill) => focusSkills.includes(skill.key));
+  const sections = conversationSections(person.conversation.notes, person.conversation.agreements);
   return (
-    <>
-      <div className="section-heading">
-        <div>
-          <h2>La evaluación de tu líder</h2>
-          <p>Cómo te ve en cada skill, con sus ejemplos.</p>
-        </div>
-      </div>
-      <div className="table-scroll">
-        <table className="comparison">
-          <thead>
-            <tr>
-              <th>Skill</th>
-              <th>Calificación</th>
-              <th>Evidencia y ejemplos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {skillsFor(person, skills).map((skill) => (
-              <tr key={skill.key}>
-                <td>
-                  <strong>{skill.name}</strong>
-                </td>
-                <td>
-                  <RatingBadge rating={person.leaderRatings[skill.key]} />
-                </td>
-                <td>
-                  <p>{person.leaderEvidence[skill.key] ?? "Sin evidencia registrada."}</p>
-                </td>
-              </tr>
+    <div className="feedback-highlights">
+      {focus.length > 0 && (
+        <section className="feedback-focus">
+          <h2>{focusTitle(focus.length)}</h2>
+          <p>Donde conviene poner tu energía en este ciclo.</p>
+          <ul>
+            {focus.map((skill) => (
+              <li key={skill.key}>
+                <strong>{skill.name}</strong>
+                <span>{skill.signal}</span>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+          </ul>
+        </section>
+      )}
+      {sections.map((section) => (
+        <section key={section.title}>
+          <h2>{section.title}</h2>
+          {section.lines.length === 1 ? (
+            <p>{section.lines[0]}</p>
+          ) : (
+            <ul>
+              {section.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 

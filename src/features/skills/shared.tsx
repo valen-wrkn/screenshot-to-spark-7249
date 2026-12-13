@@ -172,9 +172,15 @@ export function Restricted(): ReactElement {
   );
 }
 
-export function CycleStepper({ person }: { person: Person }): ReactElement {
+export function CycleStepper({
+  person,
+  steps: known,
+}: {
+  person: Person;
+  steps?: ReadonlyArray<boolean>;
+}): ReactElement {
   const { skills } = useSkills();
-  const steps = cycleSteps(person, skills);
+  const steps = known ?? cycleSteps(person, skills);
   return (
     <div className="cycle-stepper">
       {cycleStepNames.map((label, index) => (

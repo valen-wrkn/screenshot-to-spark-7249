@@ -16,6 +16,7 @@ interface SkillsContextValue {
   bets: Array<Bet>;
   cycle: Cycle;
   cycles: Array<Cycle>;
+  focusSkills: SkillsSnapshot["focusSkills"];
   saveCycle: (action: CycleAction, message: string) => Promise<boolean>;
   saveBet: (action: BetAction) => Promise<string | null>;
   today: string;
@@ -146,6 +147,7 @@ export function SkillsProvider({
     <SkillsContext
       value={{
         betNoticesEnabled: data.betNoticesEnabled,
+        focusSkills: data.focusSkills,
         bets: data.bets,
         cycle: currentCycle(data.cycles),
         cycles: data.cycles,

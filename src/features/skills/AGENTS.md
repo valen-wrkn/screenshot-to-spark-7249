@@ -5,3 +5,4 @@
 - Opening a cycle moves live evaluations and conversations to the `*_historial` tables; live tables always hold only the newest cycle, so they need no cycle column.
 - Change a person's team, leader, level and role only through `admin_update_person`; mirror its rules in `profileProblem` and surface its P0001 messages, so screen and database do not drift.
 - Bet documents are read by AI only to prefill the open/propose form: never persist the document, gate the read with `canImportBet`, and pass the output through `draftFromDocument` so imported values obey the same Bet rules as manual entry.
+- The evaluated person never receives leader ratings or evidence: RLS on `evaluaciones` allows only managers, and their own view gets BE skills solely as names through `focus_skills()`; render what they see (screen and Slack) from `conversationSections`, so no rating label can leak.

@@ -1,6 +1,6 @@
 # Roadmap · Pirámide de Skills
 
-**Actualizado:** 11 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
+**Actualizado:** 13 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
@@ -21,6 +21,8 @@
 - [x] **Prueba de feedback en Finance:** los avisos de «Prueba Finance» se redirigen al Slack de Valentina, sin cambiar su identidad ni su ingreso. Falta probar la devolución completa con Matías.
 - [x] **Administración de personas:** desde «Usuarios», superadmins editan equipo, líder, puesto, nivel y rol. Se probaron cambios y restricciones y se restauró la persona de prueba.
 - [x] **Administración de ciclos:** desde «Ciclo», superadmins cierran, reabren y abren un ciclo nuevo con nombre propio. Cerrado queda en solo lectura; al abrir otro, lo anterior pasa al historial y el nuevo empieza en blanco. Cerrar y reabrir se probó; abrir uno nuevo todavía no. Bets y Top Talent son independientes del ciclo.
+
+- [x] **Privacidad de la evaluación:** la persona evaluada no ve calificaciones ni evidencias, ni en la plataforma ni en Slack; recibe sus «skills foco a trabajar», el resumen por secciones y los acuerdos. El resumen con IA se escribe en primera persona del líder, concreto y sin relleno. Falta verlo con una sesión de colaborador.
 
 - [x] **Carga de Bets desde un documento:** al proponer o abrir un Bet se sube un Word (.docx) o se pega el texto y la IA completa el formulario para revisar; el documento no se guarda. Probado con un documento ficticio.
 

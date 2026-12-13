@@ -80,6 +80,40 @@ export function appendFeedbackSummary(
   };
 }
 
+export interface ConversationSection {
+  title: string;
+  lines: Array<string>;
+}
+
+const emptySection = "no surgió en la conversación.";
+
+function sectionsOf(text: string, fallback: string): Array<ConversationSection> {
+  const labels = new Map(feedbackSections.map((section) => [section.label.toLowerCase(), section]));
+  const sections: Array<ConversationSection> = [{ title: fallback, lines: [] }];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim().replace(/^[-•]\s+/u, "");
+    const heading = labels.get(line.replace(/:$/u, "").toLowerCase());
+    if (heading !== undefined) {
+      sections.push({ title: heading.label, lines: [] });
+    } else if (line !== "" && line.toLowerCase() !== emptySection) {
+      sections.at(-1)?.lines.push(line);
+    }
+  }
+  return sections.filter((section) => section.lines.length > 0);
+}
+
+// What the evaluated person receives, on screen and by Slack: the saved conversation split by
+// its headings, without empty sections.
+export function conversationSections(
+  notes: string,
+  agreements: string,
+): Array<ConversationSection> {
+  return [
+    ...sectionsOf(notes, "Lo que conversamos"),
+    ...sectionsOf(agreements, "Acuerdos y próximos pasos"),
+  ];
+}
+
 export function transcriptFileError(name: string, size: number): string | null {
   if (!/\.(txt|md|vtt|srt)$/iu.test(name)) {
     return "Adjuntá una transcripción en formato TXT, MD, VTT o SRT, no un audio ni un video.";

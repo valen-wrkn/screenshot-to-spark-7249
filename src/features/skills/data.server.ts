@@ -16,6 +16,8 @@ import {
 } from "./bets-model";
 import type { Bet } from "./bets-model";
 import { receivesBetNotices } from "./slack";
+import { skillKey } from "./contracts";
+import { z } from "zod";
 
 type Client = SupabaseClient<Database>;
 
@@ -92,6 +94,7 @@ export async function readSnapshot(
     betAudit,
     contacts,
     cycles,
+    focus,
   ] = await Promise.all([
     client.from("personas").select("*").order("created_at").order("id"),
     client.from("user_roles").select("*"),
@@ -107,6 +110,7 @@ export async function readSnapshot(
     client.from("bet_auditoria").select("*").order("created_at"),
     client.rpc("bet_contacts"),
     client.from("ciclos").select("*").order("created_at", { ascending: false }),
+    client.rpc("focus_skills"),
   ]);
   const results = [
     persons,
@@ -123,6 +127,7 @@ export async function readSnapshot(
     betAudit,
     contacts,
     cycles,
+    focus,
   ];
   if (results.some((result) => result.error !== null)) {
     throw new Error("No se pudieron cargar las evaluaciones. Volvé a intentar.");
@@ -295,6 +300,7 @@ export async function readSnapshot(
       opened: row.abierto_el,
       closed: row.cerrado_el ?? "",
     })),
+    focusSkills: z.array(skillKey).parse(focus.data),
     people,
     skills: mappedSkills,
     actor,

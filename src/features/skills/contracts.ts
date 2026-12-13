@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Cycle, Person, Skill } from "./model";
 import type { Bet } from "./bets-model";
 
-const skillKey = z.enum(["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"]);
+export const skillKey = z.enum(["e2e", "la", "bfa", "clr", "d2d", "c2c", "cti"]);
 const ratings = z.partialRecord(skillKey, z.enum(["BE", "ME", "EE"]));
 const evidence = z.partialRecord(skillKey, z.string().max(10_000));
 export const viewerInput = z.object({ viewerId: z.string().nullable() });
@@ -46,6 +46,7 @@ export interface SkillsSnapshot {
   betNoticesEnabled: boolean;
   bets: Array<Bet>;
   cycles: Array<Cycle>;
+  focusSkills: Array<Skill["key"]>;
   people: Array<Person>;
   skills: Array<Skill>;
   actor: Person;
