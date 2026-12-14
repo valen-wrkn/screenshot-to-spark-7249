@@ -1861,7 +1861,13 @@
 .bet-form .form-label input, .bet-form .form-label textarea { margin-top: 8px; }
 .bet-form textarea { min-height: 90px; }
 .bet-goal-input { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
-.bet-hard-goal { display: grid; grid-template-columns: minmax(0,1fr) 84px auto; gap: 12px; align-items: end; }
+.bet-hard-goal { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: end; }
+.bet-step-input { display: grid; grid-template-columns: 160px minmax(0,1fr) auto; gap: 12px; align-items: start; }
+.bet-form .bet-step-input textarea { min-height: 60px; }
+.bet-next-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; border: 1px solid var(--border); background: var(--secondary); padding: 14px 18px; margin-block: 18px; font-size: 13px; }
+.bet-next-check small { color: var(--muted-foreground); font-size: 12px; flex-basis: 100%; }
+.bet-goal-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.7; }
+@media (max-width: 500px) { .bet-step-input { grid-template-columns: 1fr; } }
 .bet-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .bet-form .info-band { margin: 0; }
 .bet-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 20px; }

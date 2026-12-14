@@ -34,8 +34,9 @@ import {
   canWithdrawProposal,
   hasOpenBet,
   planProblem,
+  planText,
 } from "./bets-model";
-import type { Bet, BetGoal, BetHardGoal, BetType } from "./bets-model";
+import type { Bet, BetGoal, BetHardGoal, BetStep, BetType } from "./bets-model";
 import { BetDocumentImport } from "./bet-import-panel";
 
 export function PersonSelector({
@@ -88,9 +89,7 @@ function BetPlanForm({
   onSaved: (id: string) => void;
 }): ReactElement {
   const { skills, people, viewer, talentEnabled, today, saveBet, saving } = useSkills();
-  const applicable = skillsFor(person, skills).filter(
-    (skill) => person.leaderRatings[skill.key] !== undefined,
-  );
+  const applicable = skillsFor(person, skills);
   const [goals, setGoals] = useState<Array<BetGoal>>(
     bet?.goals ??
       applicable
@@ -116,7 +115,7 @@ function BetPlanForm({
   const [type, setType] = useState<BetType>(bet?.type ?? "underperformance");
   const [hardGoals, setHardGoals] = useState<Array<BetHardGoal>>(bet?.hardGoals ?? []);
   const [duration, setDuration] = useState(bet?.duration ?? 90);
-  const [plan, setPlan] = useState(bet?.plan ?? "");
+  const [steps, setSteps] = useState<Array<BetStep>>(bet?.steps ?? []);
   const [agreements, setAgreements] = useState(bet?.agreements ?? "");
   const [error, setError] = useState("");
   async function submit(): Promise<void> {
@@ -124,16 +123,25 @@ function BetPlanForm({
       setError("Contá por qué proponés este Bet.");
       return;
     }
-    if (plan.trim() === "" || (mode !== "propose" && (leaderId === "" || peopleId === ""))) {
-      setError("Completá el plan y los responsables.");
+    if (mode !== "propose" && (leaderId === "" || peopleId === "")) {
+      setError("Elegí al líder responsable y a la persona de People.");
       return;
     }
-    const problem = betDurationProblem(type, duration) || planProblem(type, goals, hardGoals);
+    const problem = betDurationProblem(type, duration) || planProblem(goals, hardGoals, steps);
     if (problem !== "") {
       setError(problem);
       return;
     }
-    const base = { type, hardGoals, start, duration, goals, plan, agreements };
+    const base = {
+      type,
+      hardGoals,
+      start,
+      duration,
+      goals,
+      steps,
+      plan: planText(steps),
+      agreements,
+    };
     const fields = { ...base, leaderId, peopleId };
     const id = await saveBet(
       mode === "propose"
@@ -163,7 +171,7 @@ function BetPlanForm({
             setType(draft.type);
             setHardGoals(draft.hardGoals);
             setGoals(draft.goals);
-            setPlan(draft.plan);
+            setSteps(draft.steps);
             setAgreements(draft.agreements);
             setStart(draft.start);
             setDuration(draft.duration);
@@ -237,10 +245,7 @@ function BetPlanForm({
         <legend>
           {type === "crecimiento" ? "Objetivos hard del nuevo rol" : "Objetivos hard del rol"}
         </legend>
-        <p>
-          Resultados medibles que el rol tiene que lograr. El peso indica cuánto cuenta cada uno;
-          entre todos tienen que sumar 100.
-        </p>
+        <p>Resultados medibles que el rol tiene que lograr, uno por objetivo.</p>
         {hardGoals.map((goal, index) => (
           <div className="bet-hard-goal" key={index}>
             <Textarea
@@ -251,31 +256,11 @@ function BetPlanForm({
               onChange={(event) => {
                 setHardGoals(
                   hardGoals.map((item, position) =>
-                    position === index ? { objetivo: event.target.value, peso: item.peso } : item,
+                    position === index ? { ...item, objetivo: event.target.value } : item,
                   ),
                 );
               }}
             />
-            <label className="form-label">
-              Peso %
-              <Input
-                aria-label={`Peso del objetivo del rol ${index + 1}`}
-                type="number"
-                min={1}
-                max={100}
-                required
-                value={goal.peso}
-                onChange={(event) => {
-                  setHardGoals(
-                    hardGoals.map((item, position) =>
-                      position === index
-                        ? { objetivo: item.objetivo, peso: Number(event.target.value) }
-                        : item,
-                    ),
-                  );
-                }}
-              />
-            </label>
             <Button
               type="button"
               variant="ghost"
@@ -295,11 +280,7 @@ function BetPlanForm({
             size="sm"
             className="self-start"
             onClick={() => {
-              const used = hardGoals.reduce((total, goal) => total + goal.peso, 0);
-              setHardGoals([
-                ...hardGoals,
-                { objetivo: "", peso: Math.min(100, Math.max(1, 100 - used)) },
-              ]);
+              setHardGoals([...hardGoals, { objetivo: "" }]);
             }}
           >
             Agregar objetivo del rol
@@ -307,13 +288,11 @@ function BetPlanForm({
         )}
       </fieldset>
       <fieldset>
-        <legend>Skills y objetivos observables</legend>
-        {applicable.length === 0 && (
-          <p>
-            Esta persona todavía no tiene skills calificados por su líder. Un Bet de crecimiento o
-            de nueva contratación puede abrirse solo con objetivos del rol.
-          </p>
-        )}
+        <legend>Skills foco a trabajar y objetivos observables</legend>
+        <p>
+          Marcá solo los skills que el Bet tiene que trabajar: quedan como foco (below expectations)
+          al inicio. Los que no marques se toman como cumplidos.
+        </p>
         {applicable.map((skill) => {
           const goal = goals.find((item) => item.skill === skill.key);
           return (
@@ -353,18 +332,67 @@ function BetPlanForm({
           );
         })}
       </fieldset>
-      <label className="form-label">
-        Plan de acción
-        <Textarea
-          aria-label="Plan de acción"
-          required
-          maxLength={10_000}
-          value={plan}
-          onChange={(event) => {
-            setPlan(event.target.value);
-          }}
-        />
-      </label>
+      <fieldset>
+        <legend>Plan de acción con fechas</legend>
+        <p>
+          Un paso por cada check o acción, con su fecha. Ese día el líder y People reciben el
+          recordatorio por Slack, además de los check-ins quincenales y la decisión.
+        </p>
+        {steps.map((step, index) => (
+          <div className="bet-step-input" key={index}>
+            <Input
+              aria-label={`Fecha del paso ${index + 1}`}
+              type="date"
+              required
+              value={step.fecha}
+              onChange={(event) => {
+                setSteps(
+                  steps.map((item, position) =>
+                    position === index ? { ...item, fecha: event.target.value } : item,
+                  ),
+                );
+              }}
+            />
+            <Textarea
+              aria-label={`Qué se revisa en el paso ${index + 1}`}
+              required
+              maxLength={3000}
+              placeholder="Qué se hace o se revisa ese día"
+              value={step.accion}
+              onChange={(event) => {
+                setSteps(
+                  steps.map((item, position) =>
+                    position === index ? { ...item, accion: event.target.value } : item,
+                  ),
+                );
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSteps(steps.filter((_, position) => position !== index));
+              }}
+            >
+              Quitar
+            </Button>
+          </div>
+        ))}
+        {steps.length < 40 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              setSteps([...steps, { fecha: "", accion: "" }]);
+            }}
+          >
+            Agregar paso con fecha
+          </Button>
+        )}
+      </fieldset>
       <label className="form-label">
         Acuerdos
         <Textarea

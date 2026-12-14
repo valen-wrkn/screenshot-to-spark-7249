@@ -218,8 +218,51 @@ export type Database = {
           },
         ]
       }
+      bet_recordatorios: {
+        Row: {
+          bet_id: string
+          canal: string
+          clave: string
+          created_at: string
+          fecha: string
+          id: string
+          mensaje_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bet_id: string
+          canal: string
+          clave: string
+          created_at?: string
+          fecha: string
+          id?: string
+          mensaje_id: string
+          updated_at?: string
+        }
+        Update: {
+          bet_id?: string
+          canal?: string
+          clave?: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          mensaje_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_recordatorios_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bets: {
         Row: {
+          acciones: NonNullable<Json>
           acuerdos: string
           cierre_fecha: string | null
           created_at: string
@@ -245,6 +288,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          acciones?: NonNullable<Json>
           acuerdos?: string
           cierre_fecha?: string | null
           created_at?: string
@@ -269,6 +313,7 @@ export type Database = {
           version?: number
         }
         Update: {
+          acciones?: NonNullable<Json>
           acuerdos?: string
           cierre_fecha?: string | null
           created_at?: string

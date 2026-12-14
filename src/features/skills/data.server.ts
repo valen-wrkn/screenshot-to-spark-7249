@@ -8,6 +8,7 @@ import type { CycleAction, SkillsSnapshot, SaveAction } from "./contracts";
 import {
   betGoals,
   betHardGoals,
+  betSteps,
   betType,
   betRatings,
   betProgress,
@@ -259,6 +260,7 @@ export async function readSnapshot(
         goals: betGoals.parse(row.objetivos),
         initial: betRatings.parse(row.iniciales),
         plan: row.plan,
+        steps: betSteps.parse(row.acciones),
         agreements: row.acuerdos,
         status: row.estado,
         rationale: row.justificacion,

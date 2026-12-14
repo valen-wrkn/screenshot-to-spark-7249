@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { betDurationProblem, betType, betTypeDuration } from "./bets-model";
-import type { BetGoal, BetHardGoal, BetType } from "./bets-model";
+import { addDays, betDurationProblem, betType, betTypeDuration } from "./bets-model";
+import type { BetGoal, BetHardGoal, BetStep, BetType } from "./bets-model";
 import type { Role } from "./model";
 
 export const betDocumentLimit = 120_000;
@@ -19,9 +19,9 @@ export const betDocumentOutput = z.object({
   mentioned: z.boolean(),
   type: betType,
   rationale: z.string().max(10_000),
-  hardGoals: z.array(z.object({ objetivo: z.string().max(3000), peso: z.number() })),
+  hardGoals: z.array(z.object({ objetivo: z.string().max(3000) })),
   skills: z.array(z.object({ skill: skillKey, objetivo: z.string().max(3000) })),
-  plan: z.string().max(10_000),
+  steps: z.array(z.object({ accion: z.string().max(3000), fecha: z.string().max(40), dia: z.number() })),
   agreements: z.string().max(10_000),
   start: z.string().max(40),
   duration: z.number(),
@@ -34,7 +34,7 @@ export interface BetDraft {
   rationale: string;
   hardGoals: Array<BetHardGoal>;
   goals: Array<BetGoal>;
-  plan: string;
+  steps: Array<BetStep>;
   agreements: string;
   start: string;
   duration: number;
@@ -45,8 +45,8 @@ export interface BetDraft {
 interface DraftScope {
   personName: string;
   today: string;
-  // Skills the leader already rated: only these can go into a Bet plan.
-  rated: ReadonlyArray<{ key: string; name: string }>;
+  // Skills of the person's level: a skill named in the document becomes a focus skill.
+  applicable: ReadonlyArray<{ key: string; name: string }>;
   skillNames: Readonly<Record<string, string>>;
 }
 
@@ -69,42 +69,46 @@ export function canImportBet(scope: BetImportScope): boolean {
   );
 }
 
-function evenWeights(count: number): Array<number> {
-  const base = Math.floor(100 / count);
-  return Array.from({ length: count }, (_, index) =>
-    index === 0 ? 100 - base * (count - 1) : base,
-  );
-}
-
 function draftHardGoals(
   source: BetDocumentOutput["hardGoals"],
   notes: Array<string>,
 ): Array<BetHardGoal> {
   const listed = source
-    .map((goal) => ({ objetivo: goal.objetivo.trim(), peso: Math.round(goal.peso) }))
+    .map((goal) => ({ objetivo: goal.objetivo.trim() }))
     .filter((goal) => goal.objetivo !== "");
   if (listed.length > 10) {
     notes.push("El documento trae más de 10 objetivos del rol: quedaron los primeros 10.");
   }
-  const goals = listed.slice(0, 10);
-  if (goals.length === 0) {
-    return [];
+  return listed.slice(0, 10);
+}
+
+// A step keeps its exact date, or the day counted from the start; without either it is left
+// undated for the person to complete.
+function draftSteps(
+  source: BetDocumentOutput["steps"],
+  start: string,
+  notes: Array<string>,
+): Array<BetStep> {
+  const steps = source
+    .map((step): BetStep => {
+      const dated = z.iso.date().safeParse(step.fecha.trim());
+      const day = Math.round(step.dia);
+      return {
+        accion: step.accion.trim(),
+        fecha: dated.success ? dated.data : day >= 0 && day <= 730 ? addDays(start, day) : "",
+      };
+    })
+    .filter((step) => step.accion !== "")
+    .slice(0, 40);
+  if (steps.length === 0) {
+    notes.push("No encontré un plan de acción en el documento: cargá los pasos con su fecha.");
+  } else if (steps.some((step) => step.fecha === "")) {
+    notes.push("Hay pasos del plan sin fecha clara en el documento: completá su fecha.");
   }
-  if (goals.every((goal) => goal.peso <= 0)) {
-    notes.push(
-      "El documento no trae pesos para los objetivos del rol: los repartí en partes iguales.",
-    );
-    const weights = evenWeights(goals.length);
-    return goals.map((goal, index) => ({ objetivo: goal.objetivo, peso: weights[index] ?? 1 }));
-  }
-  const weighted = goals.map((goal) => ({
-    objetivo: goal.objetivo,
-    peso: Math.min(100, Math.max(1, goal.peso)),
-  }));
-  if (weighted.reduce((total, goal) => total + goal.peso, 0) !== 100) {
-    notes.push("Los pesos de los objetivos del rol no suman 100: ajustalos antes de enviar.");
-  }
-  return weighted;
+  return [
+    ...steps.filter((step) => step.fecha !== "").toSorted((a, b) => a.fecha.localeCompare(b.fecha)),
+    ...steps.filter((step) => step.fecha === ""),
+  ];
 }
 
 function draftDuration(type: BetType, stated: number, notes: Array<string>): number {
@@ -138,7 +142,7 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
     if (objetivo === "" || goals.some((goal) => goal.skill === item.skill)) {
       continue;
     }
-    if (scope.rated.some((skill) => skill.key === item.skill)) {
+    if (scope.applicable.some((skill) => skill.key === item.skill)) {
       goals.push({ skill: item.skill, objetivo });
     } else {
       skipped.push(scope.skillNames[item.skill] ?? item.skill);
@@ -146,7 +150,73 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
   }
   if (skipped.length > 0) {
     notes.push(
-      `El documento menciona skills que ${scope.personName} todavía no tiene calificados por su líder (${skipped.join(", ")}): no entraron al plan.`,
+      `El documento menciona skills que no corresponden al nivel de ${scope.personName} (${skipped.join(", ")}): no entraron al plan.`,
+    );
+  }
+  const hardGoals = draftHardGoals(output.hardGoals, notes);
+  if (goals.length === 0 && hardGoals.length === 0) {
+    notes.push("No encontré skills ni objetivos del rol en el documento: cargá al menos uno.");
+  }
+  const dated = z.iso.date().safeParse(step.fecha.trim());
+      const day = Math.round(step.dia);
+      return {
+        accion: step.accion.trim(),
+        fecha: dated.success ? dated.data : day >= 0 && day <= 730 ? addDays(start, day) : "",
+      };
+    })
+    .filter((step) => step.accion !== "")
+    .slice(0, 40);
+  if (steps.length === 0) {
+    notes.push("No encontré un plan de acción en el documento: cargá los pasos con su fecha.");
+  } else if (steps.some((step) => step.fecha === "")) {
+    notes.push("Hay pasos del plan sin fecha clara en el documento: completá su fecha.");
+  }
+  return [
+    ...steps.filter((step) => step.fecha !== "").toSorted((a, b) => a.fecha.localeCompare(b.fecha)),
+    ...steps.filter((step) => step.fecha === ""),
+  ];
+}
+
+function draftDuration(type: BetType, stated: number, notes: Array<string>): number {
+  const duration = Math.round(stated);
+  if (duration < 1) {
+    notes.push("El documento no dice cuánto dura: quedó la duración habitual del tipo de Bet.");
+    return betTypeDuration[type];
+  }
+  if (betDurationProblem(type, duration) === "") {
+    return duration;
+  }
+  notes.push(
+    `El documento habla de ${duration} días, pero este tipo de Bet dura ${
+      type === "contratacion" ? "hasta 730" : "90"
+    }: revisá la duración.`,
+  );
+  return type === "contratacion" ? Math.min(duration, 730) : 90;
+}
+
+export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope): BetDraft {
+  if (!output.mentioned) {
+    throw new Error(
+      `El documento no parece ser el Bet de ${scope.personName}. Revisá que sea el correcto.`,
+    );
+  }
+  const notes: Array<string> = [];
+  const goals: Array<BetGoal> = [];
+  const skipped: Array<string> = [];
+  for (const item of output.skills) {
+    const objetivo = item.objetivo.trim();
+    if (objetivo === "" || goals.some((goal) => goal.skill === item.skill)) {
+      continue;
+    }
+    if (scope.applicable.some((skill) => skill.key === item.skill)) {
+      goals.push({ skill: item.skill, objetivo });
+    } else {
+      skipped.push(scope.skillNames[item.skill] ?? item.skill);
+    }
+  }
+  if (skipped.length > 0) {
+    notes.push(
+      `El documento menciona skills que no corresponden al nivel de ${scope.personName} (${skipped.join(", ")}): no entraron al plan.`,
     );
   }
   const hardGoals = draftHardGoals(output.hardGoals, notes);
@@ -157,17 +227,15 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
   if (!dated.success) {
     notes.push("El documento no trae una fecha de inicio clara: quedó la de hoy.");
   }
-  if (output.plan.trim() === "") {
-    notes.push("No encontré un plan de acción en el documento: completalo.");
-  }
+  const start = dated.success ? dated.data : scope.today;
   return {
     type: output.type,
     rationale: output.rationale.trim(),
     hardGoals,
     goals,
-    plan: output.plan.trim(),
+    steps: draftSteps(output.steps, start, notes),
     agreements: output.agreements.trim(),
-    start: dated.success ? dated.data : scope.today,
+    start,
     duration: draftDuration(output.type, output.duration, notes),
     notes,
   };

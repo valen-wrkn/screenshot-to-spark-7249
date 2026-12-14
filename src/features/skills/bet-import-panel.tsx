@@ -83,9 +83,10 @@ export function BetDocumentImport({
       const draft = draftFromDocument(output, {
         personName: person.name,
         today,
-        rated: skillsFor(person, skills)
-          .filter((skill) => person.leaderRatings[skill.key] !== undefined)
-          .map((skill) => ({ key: skill.key, name: skill.name })),
+        applicable: skillsFor(person, skills).map((skill) => ({
+          key: skill.key,
+          name: skill.name,
+        })),
         skillNames: Object.fromEntries(skills.map((skill) => [skill.key, skill.name])),
       });
       onDraft(draft);

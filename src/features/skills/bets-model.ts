@@ -13,10 +13,15 @@ export const betHardGoals = z
   .array(
     z.object({
       objetivo: z.string().trim().min(1).max(3000),
-      peso: z.number().int().min(1).max(100),
+      // Weights are optional: role goals are simply listed unless People wants to weigh them.
+      peso: z.number().int().min(1).max(100).optional(),
     }),
   )
   .max(10);
+// The action plan is a list of dated steps, so each one can be reminded on its day.
+export const betSteps = z
+  .array(z.object({ fecha: z.iso.date(), accion: z.string().trim().min(1).max(3000) }))
+  .max(40);
 export const betRatings = z.partialRecord(key, rating);
 export const betProgress = z.partialRecord(
   key,
@@ -33,7 +38,8 @@ const planFields = {
   leaderId: z.string().min(1),
   peopleId: z.string().min(1),
   goals: betGoals,
-  plan: z.string().trim().min(1).max(10_000),
+  steps: betSteps.min(1),
+  plan: z.string().max(10_000),
   agreements: z.string().max(10_000),
 };
 export const betAction = z.discriminatedUnion("kind", [
@@ -59,7 +65,8 @@ export const betAction = z.discriminatedUnion("kind", [
       start: z.iso.date(),
       duration: z.number().int().min(1).max(730),
       goals: betGoals,
-      plan: z.string().trim().min(1).max(10_000),
+      steps: betSteps.min(1),
+      plan: z.string().max(10_000),
       agreements: z.string().max(10_000),
     })
     .refine((value) => betDurationProblem(value.type, value.duration) === "", {
@@ -101,6 +108,11 @@ export type BetAction = z.infer<typeof betAction>;
 export type BetGoal = z.infer<typeof betGoals>[number];
 export type BetType = z.infer<typeof betType>;
 export type BetHardGoal = z.infer<typeof betHardGoals>[number];
+// While it is being written a step may still lack its date.
+export interface BetStep {
+  fecha: string;
+  accion: string;
+}
 export const betTypeOptions: ReadonlyArray<BetType> = [
   "underperformance",
   "crecimiento",
@@ -134,9 +146,9 @@ export function betDurationProblem(type: BetType, duration: number): string {
   return "";
 }
 export function planProblem(
-  type: BetType,
   goals: ReadonlyArray<BetGoal>,
   hardGoals: ReadonlyArray<BetHardGoal>,
+  steps: ReadonlyArray<BetStep>,
 ): string {
   if (goals.some((goal) => goal.objetivo.trim() === "")) {
     return "Completá el objetivo de cada skill elegido.";
@@ -144,16 +156,32 @@ export function planProblem(
   if (hardGoals.some((goal) => goal.objetivo.trim() === "")) {
     return "Completá el texto de cada objetivo del rol.";
   }
-  if (hardGoals.length > 0 && hardGoals.reduce((total, goal) => total + goal.peso, 0) !== 100) {
-    return "Los pesos de los objetivos del rol tienen que sumar 100.";
-  }
-  if (type === "underperformance" && goals.length === 0) {
-    return "Un Bet de underperformance necesita al menos un skill en el plan.";
-  }
   if (goals.length === 0 && hardGoals.length === 0) {
-    return "Cargá al menos un skill o un objetivo del rol.";
+    return "Cargá al menos un skill foco o un objetivo del rol.";
+  }
+  if (steps.length === 0) {
+    return "Cargá al menos un paso del plan de acción con su fecha.";
+  }
+  if (
+    steps.some((step) => step.accion.trim() === "" || !z.iso.date().safeParse(step.fecha).success)
+  ) {
+    return "Cada paso del plan de acción necesita una fecha y qué se revisa ese día.";
   }
   return "";
+}
+// Kept in the plan column so older readers of a Bet still get a readable plan.
+export function planText(steps: ReadonlyArray<BetStep>): string {
+  return steps.map((step) => `${step.fecha} · ${step.accion.trim()}`).join("\n");
+}
+// Skills in a Bet start as below expectations; leaders read them as focus skills, not grades.
+export function betSkillLabel(rating: "BE" | "ME" | "EE" | undefined): string {
+  if (rating === "ME") {
+    return "Cumple lo esperado";
+  }
+  if (rating === "EE") {
+    return "Supera lo esperado";
+  }
+  return "Skill foco a trabajar";
 }
 export type BetProgress = z.infer<typeof betProgress>;
 export type BetStatus = "propuesto" | "seguimiento" | "cerrado" | "descartado";
@@ -208,6 +236,7 @@ export interface Bet {
   goals: Array<BetGoal>;
   initial: Ratings;
   plan: string;
+  steps: Array<BetStep>;
   agreements: string;
   status: BetStatus;
   rationale: string;
@@ -320,6 +349,54 @@ export function suggestOutcome(bet: Bet, external: Ratings, today: string): BetS
 }
 function parseSkill(value: string): z.infer<typeof key> {
   return key.parse(value);
+}
+export interface BetCheck {
+  key: string;
+  date: string;
+  title: string;
+  detail: string;
+  event: BetEvent | null;
+}
+export function eventTitle(event: Pick<BetEvent, "kind" | "day">): string {
+  return `${
+    event.kind === "revision"
+      ? "Revisión formal"
+      : event.kind === "decision"
+        ? "Decisión"
+        : "Check-in"
+  } · Día ${event.day}`;
+}
+// Every dated check of a Bet in one list: its follow-up events and the steps of its plan.
+export function betChecks(bet: Pick<Bet, "events" | "steps">): Array<BetCheck> {
+  return [
+    ...bet.events.map((event): BetCheck => ({
+      key: event.id,
+      date: event.date,
+      title: eventTitle(event),
+      detail: "",
+      event,
+    })),
+    ...bet.steps.map((step, index): BetCheck => ({
+      key: `paso-${index}`,
+      date: step.fecha,
+      title: "Paso del plan",
+      detail: step.accion,
+      event: null,
+    })),
+  ].toSorted((a, b) => a.date.localeCompare(b.date));
+}
+// Checks still ahead: events nobody recorded and plan steps dated today or later.
+export function upcomingChecks(
+  bet: Pick<Bet, "events" | "steps" | "status">,
+  today: string,
+): Array<BetCheck> {
+  return bet.status === "seguimiento"
+    ? betChecks(bet).filter((check) =>
+        check.event === null
+          ? check.date >= today
+          : !check.event.cancelled && check.event.recorded === null,
+      )
+    : [];
 }
 export function pendingEvents(bet: Bet): Array<BetEvent> {
   return bet.status === "seguimiento"
