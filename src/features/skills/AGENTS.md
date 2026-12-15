@@ -11,3 +11,4 @@
 
 - Persist dated action-plan steps in `bets.acciones`; keep role weights optional and derive skill baselines in `skills_private.bet_baseline` (included skills BE, others ME), leaving leader evaluations untouched.
 - Schedule confidential checks through Slack scheduleMessage after user-scoped Bet access; track reservations and cancellations in service-only `bet_recordatorios` to avoid duplicate sends, exclude the evaluated person, and report the 120-day scheduling boundary.
+- Build cycle-review rows from `cycleLeaders` and `directReports` (direct reports only, superadmins included) and open step detail from `stepBreakdown`; each person is counted under exactly one leader.

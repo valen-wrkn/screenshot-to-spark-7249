@@ -165,7 +165,7 @@ export function Restricted(): ReactElement {
       <LockKeyhole size={32} />
       <h1>Esta sección no está disponible para tu rol</h1>
       <Button asChild>
-        <Link to="/mi-evaluacion">Ir a mi evaluación</Link>
+        <Link to="/mi-evaluacion">Ir a mi conversación</Link>
       </Button>
     </div>
   );

@@ -182,6 +182,43 @@ export function cycleSteps(person: Person): Array<boolean> {
   ];
 }
 
+// Each leader's row in the cycle review covers only the people who report to them directly,
+// so nobody is counted under two leaders and superadmins do not absorb the whole company.
+export function directReports(leader: Person, people: ReadonlyArray<Person>): Array<Person> {
+  return people.filter(
+    (person) => person.active && person.leader === leader.name && person.id !== leader.id,
+  );
+}
+
+// Leaders the viewer follows in the cycle review: only those with direct reports.
+export function cycleLeaders(viewer: Person, people: ReadonlyArray<Person>): Array<Person> {
+  if (viewer.role === "colaborador") {
+    return [];
+  }
+  const scope =
+    viewer.role === "superadmin"
+      ? people.filter((person) => person.active && person.role !== "colaborador")
+      : [viewer, ...teamFor(viewer, people).filter((person) => person.role !== "colaborador")];
+  return scope.filter((leader) => directReports(leader, people).length > 0);
+}
+
+export interface StepBreakdown {
+  done: Array<Person>;
+  pending: Array<Person>;
+}
+
+export function stepBreakdown(team: ReadonlyArray<Person>, step: number): StepBreakdown {
+  const done = team.filter((person) => cycleSteps(person)[step] === true);
+  return { done, pending: team.filter((person) => !done.includes(person)) };
+}
+
+// Where a person stands: the first step still pending, or the whole cycle done.
+export function nextStepName(person: Person): string {
+  const index = cycleSteps(person).findIndex((done) => !done);
+  const name = index === -1 ? undefined : cycleStepNames[index];
+  return name === undefined ? "Ciclo completo" : `Pendiente: ${name}`;
+}
+
 export const stageNames: Readonly<Record<Stage, string>> = {
   borrador: "Borrador · previo al people review",
   listo: "Listo para calibrar",
@@ -221,7 +258,10 @@ export function calibrationPending(viewer: Person, people: ReadonlyArray<Person>
   );
 }
 
-export function stageProblem(stage: Stage, step: "ready" | "calibrate" | "final" | "reopen"): string {
+export function stageProblem(
+  stage: Stage,
+  step: "ready" | "calibrate" | "final" | "reopen",
+): string {
   if (step === "ready" && stage !== "borrador") {
     return "Esta evaluación ya está marcada como lista para calibrar.";
   }

@@ -21,6 +21,10 @@ import {
   profileProblem,
   cycleStepNames,
   cycleSteps,
+  cycleLeaders,
+  directReports,
+  stepBreakdown,
+  nextStepName,
   selfEvaluationEnabled,
   ratingsComplete,
   skillsFor,
@@ -193,8 +197,12 @@ describe("Evaluation rules", () => {
       leaderEvidence: { e2e: "Cerró el proyecto.", la: "Aplicó IA.", bfa: "Esperó aprobación." },
     };
     expect(evaluationComplete(full, initialSkills)).toBe(true);
-    expect(evaluationComplete({ ...full, leaderEvidence: { e2e: "x" } }, initialSkills)).toBe(false);
-    expect(evaluationComplete({ ...full, leaderRatings: { e2e: "ME" } }, initialSkills)).toBe(false);
+    expect(evaluationComplete({ ...full, leaderEvidence: { e2e: "x" } }, initialSkills)).toBe(
+      false,
+    );
+    expect(evaluationComplete({ ...full, leaderRatings: { e2e: "ME" } }, initialSkills)).toBe(
+      false,
+    );
   });
   it("People sees evaluations ready to calibrate and leaders the calibrated ones", () => {
     const bruno = person("Bruno Acosta");
@@ -275,5 +283,52 @@ describe("Cycle rules", () => {
     expect(currentCycle([open, closed]).name).toBe("Q1 2027");
     expect(cycleStatus(currentCycle([closed]))).toBe("Cerrado");
     expect(currentCycle([]).open).toBe(false);
+  });
+});
+
+describe("Cycle review by leader", () => {
+  const base = initialPeople[0];
+  if (base === undefined) {
+    throw new Error("seed is empty");
+  }
+  const make = (id: string, name: string, leader: string, role: Person["role"]): Person => ({
+    ...base,
+    id,
+    name,
+    leader,
+    role,
+    active: true,
+    stage: "borrador",
+    conversation: { ...base.conversation, saved: false, shared: false },
+  });
+  const admin = make("a", "Admin Uno", "", "superadmin");
+  const lead = make("b", "Líder Dos", "Admin Uno", "lider");
+  const one = make("c", "Persona Tres", "Líder Dos", "colaborador");
+  const two: Person = {
+    ...make("d", "Persona Cuatro", "Líder Dos", "colaborador"),
+    stage: "final",
+  };
+  const all = [admin, lead, one, two];
+
+  it("counts only direct reports, also for superadmins", () => {
+    expect(directReports(admin, all).map((member) => member.id)).toEqual(["b"]);
+    expect(directReports(lead, all).map((member) => member.id)).toEqual(["c", "d"]);
+  });
+  it("lists only leaders with people in charge", () => {
+    const idle = make("e", "Líder Sin Equipo", "Admin Uno", "lider");
+    expect(cycleLeaders(admin, [...all, idle]).map((member) => member.id)).toEqual(["a", "b"]);
+    expect(cycleLeaders(lead, all).map((member) => member.id)).toEqual(["b"]);
+    expect(cycleLeaders(one, all)).toEqual([]);
+  });
+  it("splits a team into who completed a step and who has it pending", () => {
+    const split = stepBreakdown(directReports(lead, all), 2);
+    expect(split.done.map((member) => member.id)).toEqual(["d"]);
+    expect(split.pending.map((member) => member.id)).toEqual(["c"]);
+  });
+  it("names the first pending step of a person", () => {
+    expect(nextStepName(one)).toBe(`Pendiente: ${cycleStepNames[0] ?? ""}`);
+    expect(
+      nextStepName({ ...two, conversation: { ...two.conversation, saved: true, shared: true } }),
+    ).toBe("Ciclo completo");
   });
 });

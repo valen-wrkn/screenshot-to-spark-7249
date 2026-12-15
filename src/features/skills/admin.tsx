@@ -15,31 +15,34 @@ import { Switch } from "@/components/ui/switch";
 import { useSkills } from "./context";
 import {
   cycleStatus,
+  cycleLeaders,
   cycleStepNames,
-  cycleSteps,
+  directReports,
   roleNames,
+  stepBreakdown,
   selfEvaluationEnabled,
   teamFor,
 } from "./model";
 import { CalibrationQueue } from "./calibration";
+import { CycleDetail } from "./cycle-detail";
 import { CycleControl, EditPersonButton } from "./admin-forms";
 import { Avatar, PageTitle, Restricted } from "./shared";
 
 export function CyclePage(): ReactElement {
   const { viewer, people, notify, cycle } = useSkills();
+  const [detail, setDetail] = useState<{ leaderId: string; step: number } | null>(null);
   if (viewer.role === "colaborador") {
     return <Restricted />;
   }
-  const leaders =
-    viewer.role === "superadmin"
-      ? people.filter((person) => person.active && person.role !== "colaborador")
-      : [viewer, ...teamFor(viewer, people).filter((person) => person.role === "lider")];
+  const leaders = cycleLeaders(viewer, people);
+  const detailLeader =
+    detail === null ? undefined : leaders.find((leader) => leader.id === detail.leaderId);
   return (
     <>
       <PageTitle
         eyebrow="SEGUIMIENTO DEL CICLO"
         title="Cada paso cuenta"
-        description="El avance por líder, paso a paso hasta la devolución."
+        description="El avance de cada líder con su equipo directo. Tocá un paso para ver quiénes lo completaron."
         action={
           <span className="cycle-pill">
             {cycle.name} · {cycleStatus(cycle)}
@@ -62,10 +65,7 @@ export function CyclePage(): ReactElement {
             </thead>
             <tbody>
               {leaders.map((leader) => {
-                const team =
-                  leader.role === "superadmin"
-                    ? people.filter((person) => person.active && person.id !== leader.id)
-                    : teamFor(leader, people);
+                const team = directReports(leader, people);
                 return (
                   <tr key={leader.id}>
                     <td>
@@ -74,27 +74,35 @@ export function CyclePage(): ReactElement {
                         <div>
                           <strong>{leader.name}</strong>
                           <span>
-                            {team.length} personas · {leader.area}
+                            {team.length === 1 ? "1 persona" : `${team.length} personas`} a cargo ·{" "}
+                            {leader.area}
                           </span>
                         </div>
                       </div>
                     </td>
                     {cycleStepNames.map((name, step) => {
-                      const complete = team.filter(
-                        (person) => cycleSteps(person)[step] === true,
-                      ).length;
+                      const complete = stepBreakdown(team, step).done.length;
                       return (
                         <td key={name}>
-                          <span>
-                            {complete} de {team.length}
-                          </span>
-                          <div className="progress-track">
-                            <progress
-                              max={Math.max(1, team.length)}
-                              value={complete}
-                              aria-label={`${name} de ${leader.name}`}
-                            />
-                          </div>
+                          <button
+                            type="button"
+                            className="cycle-cell"
+                            aria-label={`${name} del equipo de ${leader.name}: ${complete} de ${team.length}. Ver detalle`}
+                            onClick={() => {
+                              setDetail({ leaderId: leader.id, step });
+                            }}
+                          >
+                            <span>
+                              {complete} de {team.length}
+                            </span>
+                            <div className="progress-track">
+                              <progress
+                                max={Math.max(1, team.length)}
+                                value={complete}
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </button>
                         </td>
                       );
                     })}
@@ -117,8 +125,21 @@ export function CyclePage(): ReactElement {
               })}
             </tbody>
           </table>
+          {leaders.length === 0 && (
+            <div className="empty-state">Todavía no hay equipos con personas a cargo.</div>
+          )}
         </div>
       </div>
+      {detailLeader !== undefined && detail !== null && (
+        <CycleDetail
+          leader={detailLeader}
+          team={directReports(detailLeader, people)}
+          step={detail.step}
+          onClose={() => {
+            setDetail(null);
+          }}
+        />
+      )}
       <div className="info-band">
         <strong>Los momentos del ciclo</strong>
         <p>{cycleStepNames.join(" · ")}</p>

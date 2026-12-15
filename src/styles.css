@@ -1949,3 +1949,13 @@
 .stage-band-borrador {
   border-style: dashed;
 }
+.cycle-cell { display: block; width: 100%; text-align: left; padding: 8px 10px; margin: -8px -10px; border-radius: 8px; cursor: pointer; }
+.cycle-cell:hover, .cycle-cell:focus-visible { background: var(--muted); }
+.cycle-cell > span { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.cycle-detail-body { display: grid; gap: 18px; max-height: 60vh; overflow-y: auto; }
+.cycle-detail-group h3 { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 8px; }
+.cycle-detail-group ul { display: grid; gap: 6px; }
+.cycle-detail-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.cycle-detail-person:hover, .cycle-detail-person:focus-visible { background: var(--muted); }
+.cycle-detail-person strong { display: block; font-size: 13px; }
+.cycle-detail-person div span { display: block; font-size: 11px; color: var(--muted-foreground); }
