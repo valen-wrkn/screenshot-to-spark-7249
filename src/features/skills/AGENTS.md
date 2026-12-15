@@ -1,5 +1,5 @@
 - Gate every self-evaluation screen, step, reminder and write on `selfEvaluationEnabled` in `model.ts` and take step labels from `cycleStepNames`; one switch pauses or restores the step everywhere.
-- Send Slack notices only from `slack.server.ts` after the write succeeded, report undelivered recipients back to the sender and never fail the write; message text and recipient rules live in `slack.ts` so they stay testable.
+- Send immediate Slack notices from `slack.server.ts` and Bet schedules from `bet-reminders.server.ts` only after the authorized write succeeded, report undelivered recipients back to the sender and never fail the write; message text and recipient rules live in `slack.ts` so they stay testable.
 - Redirect test people to a real Slack account only through the server-only `SLACK_TEST_ALIASES` setting; `personas.email` is unique and links sign-in, so it is never shared between people.
 - Read the cycle name and state from `ciclos` through `useSkills().cycle`, never a literal; cycle changes go only through the superadmin-checked `cycle_action` database function, and RLS blocks evaluation writes while no cycle is open.
 - Opening a cycle moves live evaluations and conversations to the `*_historial` tables; live tables always hold only the newest cycle, so they need no cycle column.
@@ -7,3 +7,6 @@
 - Bet documents are read by AI only to prefill the open/propose form: never persist the document, gate the read with `canImportBet`, and pass the output through `draftFromDocument` so imported values obey the same Bet rules as manual entry.
 - The evaluated person never receives leader ratings or evidence: RLS on `evaluaciones` allows only managers, and their own view gets BE skills solely as names through `focus_skills()`; render what they see (screen and Slack) from `conversationSections`, so no rating label can leak.
 - Keep the leader evaluation stage (borrador, listo, calibrado, final) in `calibraciones` and change it only through `calibration_action`; RLS locks ratings at final and allows the 1:1 conversation only at final, so calibration by People cannot be skipped. Mirror its rules in `stageProblem`/`evaluationComplete`.
+
+- Persist dated action-plan steps in `bets.acciones`; keep role weights optional and derive skill baselines in `skills_private.bet_baseline` (included skills BE, others ME), leaving leader evaluations untouched.
+- Schedule confidential checks through Slack scheduleMessage after user-scoped Bet access; track reservations and cancellations in service-only `bet_recordatorios` to avoid duplicate sends, exclude the evaluated person, and report the 120-day scheduling boundary.

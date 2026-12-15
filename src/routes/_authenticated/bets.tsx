@@ -4,12 +4,12 @@ import type { ReactElement } from "react";
 export const Route = createFileRoute("/_authenticated/bets")({
   head: () => ({
     meta: [
-      { title: "Bets · Pirámide de Skills" },
+      { title: "Planes de desarrollo · Pirámide de Skills" },
       {
         name: "description",
         content: "Seguimiento de planes de 90 días y candidatos a acompañamiento.",
       },
-      { property: "og:title", content: "Bets · Pirámide de Skills" },
+      { property: "og:title", content: "Planes de desarrollo · Pirámide de Skills" },
       {
         property: "og:description",
         content: "Seguimiento de planes de 90 días y candidatos a acompañamiento.",

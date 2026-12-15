@@ -88,10 +88,10 @@ describe("Bet lifecycle rules", () => {
     expect(betDurationProblem("crecimiento", 89)).not.toBe("");
     expect(betDurationProblem("crecimiento", 180)).not.toBe("");
   });
-  it("schedules check-ins at days 14,28,56,70,84, review 45 and decision 90", () => {
+  it("schedules check-ins at days 14,28,42,56,70,84, review 45 and decision 90", () => {
     const schedule = betSchedule("2026-11-02");
     expect(schedule.filter((item) => item.kind === "checkin").map((item) => item.day)).toEqual([
-      14, 28, 56, 70, 84,
+      14, 28, 42, 56, 70, 84,
     ]);
     expect(schedule.find((item) => item.kind === "revision")).toEqual({
       day: 45,
@@ -165,7 +165,7 @@ describe("Bet lifecycle rules", () => {
   });
   it("adds a check-in every four weeks after day 84 on longer Bets", () => {
     expect(betSchedule("2026-11-02", 180).map((item) => item.day)).toEqual([
-      14, 28, 45, 56, 70, 84, 112, 140, 168, 180,
+      14, 28, 42, 45, 56, 70, 84, 112, 140, 168, 180,
     ]);
   });
   it("requires a reason for closing", () => {
@@ -246,11 +246,11 @@ describe("Bet permissions", () => {
   });
 });
 describe("Private calendar invitations", () => {
-  it("creates seven 30-minute events with one-day alarms and only leader/People invited", () => {
+  it("creates eight 30-minute events with one-day alarms and only leader/People invited", () => {
     const ics = calendarForBet(fixture(), person("6"), person("4"), person("1"));
-    expect(ics.match(/BEGIN:VEVENT/gu)?.length).toBe(7);
+    expect(ics.match(/BEGIN:VEVENT/gu)?.length).toBe(8);
     expect(ics).toContain("DTSTART:20261217T130000Z\r\nDTEND:20261217T133000Z");
-    expect(ics.match(/TRIGGER:-P1D/gu)?.length).toBe(7);
+    expect(ics.match(/TRIGGER:-P1D/gu)?.length).toBe(8);
     expect(ics).toContain(`ATTENDEE;RSVP=TRUE:mailto:${person("4").email}`);
     expect(ics).toContain(`ATTENDEE;RSVP=TRUE:mailto:${person("1").email}`);
     expect(ics).not.toContain(person("6").email);
@@ -278,7 +278,7 @@ describe("Private calendar invitations", () => {
       person("1"),
     );
     expect(ics).toContain("METHOD:CANCEL");
-    expect(ics.match(/STATUS:CANCELLED/gu)?.length).toBe(7);
+    expect(ics.match(/STATUS:CANCELLED/gu)?.length).toBe(8);
     expect(ics).not.toContain("BEGIN:VALARM");
   });
 });

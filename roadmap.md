@@ -1,15 +1,15 @@
 # Roadmap · Pirámide de Skills
 
-**Actualizado:** 13 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
+**Actualizado:** 15 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
-## Trabajo en curso · Bets
+## Cambios de Bets · 15 de diciembre
 
-- [ ] Objetivos sin pesos obligatorios e importación de skills como foco.
-- [ ] Plan de acción fechado + check-ins fijos y próximo check visible.
-- [ ] Recordatorios reales por Slack para líder y People; nunca al colaborador.
-- [ ] Verificar privacidad, pruebas y recorrido en pantalla.
+- [x] Objetivos sin pesos obligatorios e importación de skills como foco; probado con un documento ficticio.
+- [x] Plan de acción fechado + check-ins fijos y próximo check visible.
+- [x] Recordatorios programados en Slack para líder y People, con cancelación al cambiar el plan o cerrar. Prueba aislada de programación/cancelación en Slack correcta; falta el recorrido autenticado.
+- [ ] Verificar el recorrido completo como Valentina/Maico: no se pudo obtener una sesión desde las herramientas en este proyecto. El acceso sin sesión redirige al ingreso; pruebas automáticas y comprobación de IA correctas.
 
 ## 1. Lo que ya se logró
 
@@ -21,7 +21,7 @@
 - [x] **Conversación y devolución:** guardar notas y acuerdos y compartir la devolución; la persona puede verla en «Mi evaluación» después de compartirla.
 - [x] **Resumen con IA:** subir o pegar una transcripción, incluida una exportada desde Fathom; resumen editable de lo que funciona, mejoras, decisiones, desarrollo y acuerdos. Se enfoca en una sola persona y habla con la voz directa del líder; no guarda ni comparte automáticamente.
 - [x] **Ciclo simplificado:** evaluación del líder → conversación 1:1 → devolución compartida. La autoevaluación está oculta y en pausa; los registros anteriores se conservan.
-- [x] **Bets:** underperformance, crecimiento y nueva contratación; motivos, objetivos hard con pesos que suman 100 %, plan, responsables, check-ins, decisión, cierre, extensión, historial y auditoría. Underperformance: máximo total de 90 días; crecimiento: 90 días.
+- [x] **Bets:** underperformance, crecimiento y nueva contratación; motivos, objetivos hard sin pesos obligatorios, plan fechado, responsables, check-ins, decisión, cierre, extensión, historial y auditoría. Underperformance: máximo total de 90 días; crecimiento: 90 días.
 - [x] **Propuestas del líder:** líder con permiso de talento propone para su equipo; People revisa, ajusta y confirma o descarta. El seguimiento empieza al confirmar. Se probó como Matías y Maico con «Prueba Finance» y después se eliminaron los Bets de prueba.
 - [x] **Confidencialidad y calendario:** la persona evaluada no ve su Bet ni al simular su acceso; descarga de calendario con actualizaciones y cancelaciones, solo para líder y People; avisos dentro de la plataforma y fecha de prueba para superadmins.
 - [x] **Slack de la plataforma:** conexión de bot «Pyra», no la cuenta personal de Valentina. Avisos de propuestas de Bet solo a Valentina; minuta de feedback al colaborador y su líder, con confirmación de envío o de quién no pudo recibirla. Se envió una prueba real a Valentina y se encontró a Matías por correo.
@@ -67,7 +67,7 @@ La última revisión registrada reportó otras dos advertencias de seguridad ade
 ## 5. En pausa o fuera del alcance actual
 
 - **Autoevaluación:** pausada por decisión de Valentina; no es una tarea pendiente de reactivación.
-- **Recordatorios automáticos de ciclo y check-ins por Slack:** siguen simulados. Los avisos reales actuales son propuestas de Bet y devoluciones compartidas; automatizar recordatorios necesita una nueva decisión de alcance.
+- **Recordatorios de ciclo:** siguen en pausa. Los checks de Bets se programan en Slack hasta 120 días; para fechas posteriores hace falta volver a guardar el plan cuando entren en esa ventana o acordar otra forma de programación.
 - **Recordatorios por email:** en pausa porque se eligió Slack.
 - **Conexión directa con Fathom:** no se eligió; se usa subir o pegar la transcripción exportada.
 - **Integración directa con Google Calendar:** no forma parte de lo construido; requiere aprobación de IT. Hoy se descarga un archivo de calendario.

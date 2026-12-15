@@ -4,13 +4,13 @@ import { BetsPage } from "@/features/skills/bets-ui";
 export const Route = createFileRoute("/_authenticated/bets/")({
   head: () => ({
     meta: [
-      { title: "Bets · Pirámide de Skills" },
+      { title: "Planes de desarrollo · Pirámide de Skills" },
       {
         name: "description",
         content:
           "Candidatos, seguimiento, decisiones e historial de planes de desarrollo confidenciales.",
       },
-      { property: "og:title", content: "Bets · Pirámide de Skills" },
+      { property: "og:title", content: "Planes de desarrollo · Pirámide de Skills" },
       {
         property: "og:description",
         content:

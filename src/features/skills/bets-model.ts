@@ -281,7 +281,7 @@ export function betSchedule(
   start: string,
   duration = 90,
 ): Array<{ day: number; date: string; kind: BetEvent["kind"] }> {
-  const days = [14, 28, 45, 56, 70, 84];
+  const days = [14, 28, 42, 45, 56, 70, 84];
   for (let day = 112; day < duration; day += 28) {
     days.push(day);
   }

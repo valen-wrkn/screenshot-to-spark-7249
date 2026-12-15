@@ -983,11 +983,11 @@ export function BetReminders(): ReactElement | null {
     return null;
   }
   const reminders = bets.flatMap((bet) =>
-    pendingEvents(bet)
-      .filter((event) => isOverdue(event, today) || event.date === addDays(today, 2))
-      .map((event) => ({
+    upcomingChecks(bet, today)
+      .filter((check) => check.date <= addDays(today, 2))
+      .map((check) => ({
         bet,
-        event,
+        check,
         person: people.find((person) => person.id === bet.personId),
       })),
   );
@@ -1002,14 +1002,13 @@ export function BetReminders(): ReactElement | null {
           Avisos de desarrollo
         </h2>
       </div>
-      {reminders.map(({ bet, event, person }) => {
-        const message = isOverdue(event, today)
-          ? `Check-in atrasado · ${person?.name ?? "Persona"}`
-          : `Check-in de ${person?.name ?? "Persona"} en 2 días`;
+      {reminders.map(({ bet, check, person }) => {
+        const late = check.date < today;
+        const message = `${check.title} · ${person?.name ?? "Persona"}${late ? " · Atrasado" : check.date === today ? " · Hoy" : ""}`;
         return (
-          <div className="bet-reminder" key={event.id}>
-            <span className={isOverdue(event, today) ? "bet-late" : ""}>
-              {message} · {formatDate(event.date)}
+          <div className="bet-reminder" key={`${bet.id}-${check.key}`}>
+            <span className={late ? "bet-late" : ""}>
+              {message} · {formatDate(check.date)}
             </span>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/bets/$id" params={{ id: bet.id }}>
