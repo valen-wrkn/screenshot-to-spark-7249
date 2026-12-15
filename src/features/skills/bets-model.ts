@@ -174,11 +174,11 @@ export function planText(steps: ReadonlyArray<BetStep>): string {
   return steps.map((step) => `${step.fecha} · ${step.accion.trim()}`).join("\n");
 }
 // Skills in a Bet start as below expectations; leaders read them as focus skills, not grades.
-export function betSkillLabel(rating: "BE" | "ME" | "EE" | undefined): string {
-  if (rating === "ME") {
+export function betSkillLabel(value: "BE" | "ME" | "EE" | undefined): string {
+  if (value === "ME") {
     return "Cumple lo esperado";
   }
-  if (rating === "EE") {
+  if (value === "EE") {
     return "Supera lo esperado";
   }
   return "Skill foco a trabajar";

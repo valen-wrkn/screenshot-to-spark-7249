@@ -74,44 +74,35 @@ async function sync(client: SupabaseClient<Database>, betId: string): Promise<st
         },
       ];
     }),
-    ...betSteps
-      .parse(bet.acciones)
-      .map((step, index): BetCheck => ({
-        key: `paso-${index}`,
-        date: step.fecha,
-        title: "Paso del plan",
-        detail: step.accion,
-        event: null,
-      })),
+    ...betSteps.parse(bet.acciones).map((step, index): BetCheck => ({
+      key: `paso-${index}`,
+      date: step.fecha,
+      title: "Paso del plan",
+      detail: step.accion,
+      event: null,
+    })),
   ];
   const recipients = reminderRecipients(bet.persona_id, bet.lider_id, bet.people_id);
-  const wanted: Array<{
-    key: string;
-    date: string;
-    text: string;
-    recipientId: string;
-    at: number;
-  }> = [];
-  let beyond = false;
-  if (bet.estado === "seguimiento") {
-    for (const check of checks.filter(checkIsPending)) {
+  const name = people.data.find((person) => person.id === bet.persona_id)?.nombre ?? "Persona";
+  const candidateChecks = bet.estado === "seguimiento" ? checks.filter((check) => checkIsPending(check)) : [];
+  const beyond = candidateChecks.some((check) => {
+    const at = checkPostAt(check.date, now);
+    return at !== null && !scheduleFits(at, now);
+  });
+  const wanted = await Promise.all(
+    candidateChecks.flatMap((check) => {
       const at = checkPostAt(check.date, now);
-      if (at === null) {
-        continue;
-      }
-      if (!scheduleFits(at, now)) {
-        beyond = true;
-        continue;
+      if (at === null || !scheduleFits(at, now)) {
+        return [];
       }
       const text = checkReminderMessage({
-        name: people.data.find((person) => person.id === bet.persona_id)?.nombre ?? "Persona",
+        name,
         date: check.date,
         title: check.title,
         detail: check.detail,
         url: `https://screenshot-to-spark-7249.lovable.app/bets/${bet.id}`,
       });
-      for (const recipientId of recipients) {
-        // The identity includes content: changing a check replaces its old reminder.
+      return recipients.map(async (recipientId) => {
         const digest = await crypto.subtle.digest(
           "SHA-256",
           new TextEncoder().encode(`${check.key}|${check.date}|${text}|${recipientId}`),
@@ -119,86 +110,91 @@ async function sync(client: SupabaseClient<Database>, betId: string): Promise<st
         const key = Array.from(new Uint8Array(digest), (byte) =>
           byte.toString(16).padStart(2, "0"),
         ).join("");
-        wanted.push({ key, date: check.date, text, recipientId, at });
-      }
-    }
-  }
-  let failed = 0;
-  for (const row of existing.data) {
-    if (wanted.some((item) => item.key === row.clave) || checkPostAt(row.fecha, now) === null) {
-      continue;
-    }
-    if (row.mensaje_id === "") {
-      failed += 1;
-      continue;
-    }
-    const cancelled = await callSlack(deleteReply, "chat.deleteScheduledMessage", {
-      method: "POST",
-      body: JSON.stringify({ channel: row.canal, scheduled_message_id: row.mensaje_id }),
-    });
-    if (cancelled?.ok !== true && cancelled?.error !== "invalid_scheduled_message_id") {
-      failed += 1;
-      continue;
-    }
-    const removed = await supabaseAdmin.from("bet_recordatorios").delete().eq("id", row.id);
-    if (removed.error !== null) {
-      failed += 1;
-    }
-  }
-  for (const recipientId of recipients) {
-    const pending = wanted.filter(
-      (item) =>
-        item.recipientId === recipientId && !existing.data.some((row) => row.clave === item.key),
-    );
-    if (pending.length === 0) {
-      continue;
-    }
-    const person = people.data.find((row) => row.id === recipientId && row.activa);
-    const channel = person === undefined ? null : await directChannel(person.email);
-    if (channel === null) {
-      failed += pending.length;
-      continue;
-    }
-    for (const item of pending) {
-      // Reserve before calling Slack: concurrent saves cannot schedule the same check twice.
-      const claim = await supabaseAdmin
-        .from("bet_recordatorios")
-        .insert({
-          bet_id: bet.id,
-          clave: item.key,
-          fecha: item.date,
-          canal: channel,
-          mensaje_id: "",
-        })
-        .select("id")
-        .single();
-      if (claim.error !== null || claim.data === null) {
-        failed += 1;
-        continue;
-      }
-      const scheduled = await callSlack(scheduleReply, "chat.scheduleMessage", {
-        method: "POST",
-        body: JSON.stringify({ channel, text: item.text, post_at: item.at, unfurl_links: false }),
+        return { key, date: check.date, text, recipientId, at };
       });
-      if (scheduled?.ok === false) {
-        await supabaseAdmin.from("bet_recordatorios").delete().eq("id", claim.data.id);
-        failed += 1;
-        continue;
+    }),
+  );
+  const cancelled = await Promise.all(
+    existing.data.map(async (row): Promise<number> => {
+      if (wanted.some((item) => item.key === row.clave) || checkPostAt(row.fecha, now) === null) {
+        return 0;
       }
-      if (scheduled?.scheduled_message_id === undefined) {
-        // Unknown transport outcome: keep the reservation rather than duplicate a send.
-        failed += 1;
-        continue;
+      if (row.mensaje_id === "") {
+        return 1;
       }
-      const saved = await supabaseAdmin
-        .from("bet_recordatorios")
-        .update({ mensaje_id: scheduled.scheduled_message_id })
-        .eq("id", claim.data.id);
-      if (saved.error !== null) {
-        failed += 1;
+      const reply = await callSlack(deleteReply, "chat.deleteScheduledMessage", {
+        method: "POST",
+        body: JSON.stringify({ channel: row.canal, scheduled_message_id: row.mensaje_id }),
+      });
+      if (reply?.ok !== true && reply?.error !== "invalid_scheduled_message_id") {
+        return 1;
       }
-    }
+      const removed = await supabaseAdmin.from("bet_recordatorios").delete().eq("id", row.id);
+      return removed.error === null ? 0 : 1;
+    }),
+  );
+  // Do not create replacement messages until all obsolete schedules are safely removed.
+  if (cancelled.some((count) => count > 0)) {
+    return "El Bet se guardó, pero no pudimos cancelar todos los avisos anteriores de Slack. No programamos reemplazos para evitar duplicados.";
   }
+  const sent = await Promise.all(
+    recipients.map(async (recipientId): Promise<number> => {
+      const pending = wanted.filter(
+        (item) =>
+          item.recipientId === recipientId && !existing.data.some((row) => row.clave === item.key),
+      );
+      if (pending.length === 0) {
+        return 0;
+      }
+      const person = people.data.find((row) => row.id === recipientId && row.activa);
+      const channel = person === undefined ? null : await directChannel(person.email);
+      if (channel === null) {
+        return pending.length;
+      }
+      const results = await Promise.all(
+        pending.map(async (item): Promise<number> => {
+          const claim = await supabaseAdmin
+            .from("bet_recordatorios")
+            .insert({
+              bet_id: bet.id,
+              clave: item.key,
+              fecha: item.date,
+              canal: channel,
+              mensaje_id: "",
+            })
+            .select("id")
+            .single();
+          if (claim.error !== null || claim.data === null) {
+            return 1;
+          }
+          const scheduled = await callSlack(scheduleReply, "chat.scheduleMessage", {
+            method: "POST",
+            body: JSON.stringify({
+              channel,
+              text: item.text,
+              post_at: item.at,
+              unfurl_links: false,
+            }),
+          });
+          if (scheduled?.ok === false) {
+            await supabaseAdmin.from("bet_recordatorios").delete().eq("id", claim.data.id);
+            return 1;
+          }
+          // Keep reservations on unknown outcomes: automatic retry would duplicate sends.
+          if (scheduled?.scheduled_message_id === undefined) {
+            return 1;
+          }
+          const saved = await supabaseAdmin
+            .from("bet_recordatorios")
+            .update({ mensaje_id: scheduled.scheduled_message_id })
+            .eq("id", claim.data.id);
+          return saved.error === null ? 0 : 1;
+        }),
+      );
+      return results.reduce((sum, count) => sum + count, 0);
+    }),
+  );
+  const failed = sent.reduce((sum, count) => sum + count, 0);
   const warnings = beyond
     ? " Slack permite programar hasta 120 días: las fechas posteriores todavía no se programaron; volvé a guardar el plan cuando entren en ese plazo."
     : "";
