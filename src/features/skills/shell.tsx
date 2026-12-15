@@ -28,15 +28,14 @@ import {
 } from "@/components/ui/select";
 import { useSkills } from "./context";
 import { Avatar } from "./shared";
-import {
-  calibrationPending, canSeeTalent, cycleStatus } from "./model";
+import { calibrationPending, canSeeTalent, cycleStatus } from "./model";
 import { ChangePasswordButton, SignOutButton } from "./auth";
 import { WorkanaLogo, WorkanaRing } from "./brand";
 
 const mainNav = [
   { to: "/", label: "Inicio", icon: House },
   { to: "/personas", label: "Personas", icon: Users },
-  { to: "/mi-evaluacion", label: "Mi evaluación", icon: ClipboardCheck },
+  { to: "/mi-evaluacion", label: "Mi conversación", icon: ClipboardCheck },
   { to: "/top-talent", label: "Top Talent", icon: Star },
   { to: "/bets", label: "Bets", icon: Flag },
   { to: "/ciclo", label: "Ciclo", icon: ChartNoAxesCombined },

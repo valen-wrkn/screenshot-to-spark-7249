@@ -7,6 +7,7 @@
 - Bet documents are read by AI only to prefill the open/propose form: never persist the document, gate the read with `canImportBet`, and pass the output through `draftFromDocument` so imported values obey the same Bet rules as manual entry.
 - The evaluated person never receives leader ratings or evidence: RLS on `evaluaciones` allows only managers, and their own view gets BE skills solely as names through `focus_skills()`; render what they see (screen and Slack) from `conversationSections`, so no rating label can leak.
 - Keep the leader evaluation stage (borrador, listo, calibrado, final) in `calibraciones` and change it only through `calibration_action`; RLS locks ratings at final and allows the 1:1 conversation only at final, so calibration by People cannot be skipped. Mirror its rules in `stageProblem`/`evaluationComplete`.
+- Reopen final evaluations through the existing superadmin-only calibration action after confirmation in `reopen-evaluation.tsx`; preserve ratings and conversations, and never send Slack notices for reopening.
 
 - Persist dated action-plan steps in `bets.acciones`; keep role weights optional and derive skill baselines in `skills_private.bet_baseline` (included skills BE, others ME), leaving leader evaluations untouched.
 - Schedule confidential checks through Slack scheduleMessage after user-scoped Bet access; track reservations and cancellations in service-only `bet_recordatorios` to avoid duplicate sends, exclude the evaluated person, and report the 120-day scheduling boundary.

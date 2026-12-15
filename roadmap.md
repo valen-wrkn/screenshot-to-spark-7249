@@ -4,6 +4,12 @@
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
+## Ajustes de conversación · 15 de diciembre
+
+- [x] Renombrar «Mi evaluación» a «Mi conversación».
+- [x] Reapertura individual de la versión final por superadmin, con confirmación y conservación de evaluación/conversación; no reinicia el ciclo ni envía Slack.
+- [ ] Verificar la reapertura de Nicholet desde la sesión de Valentina: no se modificaron sus datos automáticamente.
+
 ## Cambios de Bets · 15 de diciembre
 
 - [x] Objetivos sin pesos obligatorios e importación de skills como foco; probado con un documento ficticio.

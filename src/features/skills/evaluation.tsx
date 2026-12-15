@@ -53,6 +53,7 @@ import { FeedbackAssistant } from "./feedback-assistant";
 import { analyzeFeedback } from "./feedback-ai.functions";
 import { appendFeedbackSummary, conversationSections } from "./feedback-ai";
 import { OpenBetButton, ProposeBetButton } from "./bets-form";
+import { ReopenEvaluationButton } from "./reopen-evaluation";
 
 export function RatingChooser({
   skill,
@@ -242,20 +243,17 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
           </Button>
         )}
         {locked && admin && (
-          <Button
-            variant="outline"
+          <ReopenEvaluationButton
+            personName={person.name}
             disabled={saving || !cycle.open}
-            onClick={() => {
-              void savePerson(
+            onReopen={() =>
+              savePerson(
                 person.id,
                 { kind: "stage", step: "reopen" },
-                `Ajustes de ${person.name} reabiertos.`,
-              );
-            }}
-          >
-            <RotateCcw />
-            Reabrir ajustes
-          </Button>
+                `Evaluación de ${person.name} reabierta. Se conservó lo cargado; el líder ya puede corregirla y guardar la versión final.`,
+              )
+            }
+          />
         )}
       </div>
     </>
@@ -509,7 +507,7 @@ function ConversationForm({ person }: { person: Person }): ReactElement {
           <DialogHeader>
             <DialogTitle>¿Compartir la devolución?</DialogTitle>
             <DialogDescription>
-              {person.name} va a recibir por Slack y ver en «Mi evaluación» los skills foco, el
+              {person.name} va a recibir por Slack y ver en «Mi conversación» los skills foco, el
               resumen de la conversación y los acuerdos. No ve calificaciones ni evidencias.
             </DialogDescription>
           </DialogHeader>
@@ -699,7 +697,7 @@ export function MyEvaluation(): ReactElement {
     <>
       <PageTitle
         eyebrow="MI CRECIMIENTO"
-        title="Mi evaluación"
+        title="Mi conversación"
         description={`${viewer.job} · Nivel ${viewer.level} · ${levelNames[viewer.level]}`}
         action={
           <span className="cycle-pill">

@@ -4,12 +4,12 @@ import { MyEvaluation } from "@/features/skills/evaluation";
 export const Route = createFileRoute("/_authenticated/mi-evaluacion")({
   head: () => ({
     meta: [
-      { title: "Mi evaluación · Pirámide de Skills" },
+      { title: "Mi conversación · Pirámide de Skills" },
       {
         name: "description",
         content: "Tu evaluación, conversación y devolución del ciclo.",
       },
-      { property: "og:title", content: "Mi evaluación · Pirámide de Skills" },
+      { property: "og:title", content: "Mi conversación · Pirámide de Skills" },
       {
         property: "og:description",
         content: "Tu evaluación, conversación y devolución del ciclo.",
