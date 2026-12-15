@@ -30,7 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useSkills } from "./context";
-import { Avatar, PageTitle, RatingBadge, Restricted } from "./shared";
+import { Avatar, PageTitle, Restricted } from "./shared";
 import { betPending, canSeeTalent, candidate, formatDate, teamFor } from "./model";
 import type { Person, Ratings } from "./model";
 import {
@@ -46,6 +46,9 @@ import {
   outcomeNames,
   pendingEvents,
   suggestOutcome,
+  upcomingChecks,
+  eventTitle,
+  betSkillLabel,
 } from "./bets-model";
 import type { Bet, BetAction, BetEvent, BetProgress } from "./bets-model";
 import { OpenBetButton, EditBetPlan, ProposalActions, ProposeBetButton } from "./bets-form";
@@ -99,7 +102,7 @@ function BetRow({ bet }: { bet: Bet }): ReactElement | null {
   if (person === undefined) {
     return null;
   }
-  const next = pendingEvents(bet)[0];
+  const next = upcomingChecks(bet, today)[0];
   const late = pendingEvents(bet).some((event) => isOverdue(event, today));
   return (
     <article className="bet-list-row">
@@ -633,6 +636,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
   const current = currentBetRatings(bet);
   const leader = bet.contacts.leader;
   const peopleOwner = bet.contacts.people;
+  const next = upcomingChecks(bet, today)[0];
   function calendar(): void {
     if (leader === undefined || peopleOwner === undefined) {
       notify("No se encontraron los responsables de la agenda.");
@@ -685,6 +689,20 @@ export function BetDetail({ id }: { id: string }): ReactElement {
           </>
         )}
       </div>
+      {bet.status === "seguimiento" && (
+        <div className="bet-next-check">
+          <strong>Próximo check</strong>
+          <span>
+            {next === undefined
+              ? "Sin checks pendientes"
+              : `${formatDate(next.date)} · ${next.title}`}
+          </span>
+          {next !== undefined && next.detail !== "" && <small>{next.detail}</small>}
+          <small>
+            Los recordatorios van por Slack al líder y a People, nunca a la persona evaluada.
+          </small>
+        </div>
+      )}
       <div className="bet-meta">
         <span>Tipo: {betTypeNames[bet.type]}</span>
         <span>
@@ -713,39 +731,26 @@ export function BetDetail({ id }: { id: string }): ReactElement {
                 : "Objetivos hard del rol"}
             </h2>
           </div>
-          <div className="table-scroll">
-            <table className="comparison">
-              <thead>
-                <tr>
-                  <th>Objetivo</th>
-                  <th>Peso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bet.hardGoals.map((goal, index) => (
-                  <tr key={index}>
-                    <td>
-                      <p>{goal.objetivo}</p>
-                    </td>
-                    <td>{goal.peso}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="bet-goal-list">
+            {bet.hardGoals.map((goal, index) => (
+              <li key={index}>{goal.objetivo}</li>
+            ))}
+          </ol>
         </section>
       )}
       <section className="bet-section">
         <div className="section-heading">
-          <h2>{bet.goals.length === 0 ? "Plan" : "Objetivos y calificaciones"}</h2>
+          <h2>
+            {bet.goals.length === 0 ? "Plan" : "Skills foco a trabajar y objetivos observables"}
+          </h2>
         </div>
         <div className="table-scroll" hidden={bet.goals.length === 0}>
           <table className="comparison">
             <thead>
               <tr>
                 <th>Skill y objetivo</th>
-                <th>Inicial</th>
-                <th>Actual</th>
+                <th>Foco al inicio</th>
+                <th>Seguimiento actual</th>
                 <th>Objetivo</th>
               </tr>
             </thead>
@@ -758,12 +763,8 @@ export function BetDetail({ id }: { id: string }): ReactElement {
                     </strong>
                     <p>{goal.objetivo}</p>
                   </td>
-                  <td>
-                    <RatingBadge rating={bet.initial[goal.skill]} />
-                  </td>
-                  <td>
-                    <RatingBadge rating={current[goal.skill]} />
-                  </td>
+                  <td>{betSkillLabel(bet.initial[goal.skill])}</td>
+                  <td>{betSkillLabel(current[goal.skill])}</td>
                   <td>
                     {current[goal.skill] === "ME" || current[goal.skill] === "EE" ? (
                       <span className="status-label">
@@ -781,7 +782,31 @@ export function BetDetail({ id }: { id: string }): ReactElement {
         </div>
         <div className="bet-plan-text">
           <h3>Plan de acción</h3>
-          <p>{bet.plan}</p>
+          {bet.steps.length === 0 ? (
+            <div className="info-band">
+              <strong>Este plan todavía no tiene fechas por paso.</strong>
+              <p>
+                People puede cargar sus checks con «Editar plan y fechas» para programar los avisos.
+              </p>
+              <p>{bet.plan}</p>
+            </div>
+          ) : (
+            <ol className="bet-event-list">
+              {bet.steps
+                .toSorted((a, b) => a.fecha.localeCompare(b.fecha))
+                .map((step, index) => (
+                  <li className="bet-event" key={index}>
+                    <div className="bet-event-marker">
+                      <CalendarDays size={15} />
+                    </div>
+                    <div>
+                      <h3>{formatDate(step.fecha)}</h3>
+                      <p>{step.accion}</p>
+                    </div>
+                  </li>
+                ))}
+            </ol>
+          )}
           <h3>Acuerdos</h3>
           <p>{bet.agreements || "Sin acuerdos adicionales."}</p>
         </div>
@@ -800,7 +825,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
       </section>
       <section className="bet-section" hidden={bet.events.length === 0}>
         <div className="section-heading">
-          <h2>Línea de tiempo</h2>
+          <h2>Check-ins y decisión</h2>
         </div>
         <ol className="bet-event-list">
           {bet.events
@@ -814,14 +839,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
                   {event.recorded === null ? <CalendarDays size={15} /> : <Check size={15} />}
                 </div>
                 <div>
-                  <h3>
-                    {event.kind === "revision"
-                      ? "Revisión formal"
-                      : event.kind === "decision"
-                        ? "Decisión"
-                        : "Check-in"}{" "}
-                    · Día {event.day}
-                  </h3>
+                  <h3>{eventTitle(event)}</h3>
                   <p>
                     {formatDate(event.date)} ·{" "}
                     {event.recorded === null
@@ -961,7 +979,6 @@ export function ProposalNotice(): ReactElement | null {
 
 export function BetReminders(): ReactElement | null {
   const { bets, people, viewer, today, talentEnabled } = useSkills();
-  const [slack, setSlack] = useState("");
   if (!canSeeTalent(viewer, talentEnabled)) {
     return null;
   }
@@ -1000,26 +1017,9 @@ export function BetReminders(): ReactElement | null {
                 <ArrowUpRight size={14} />
               </Link>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSlack(
-                  `${message}\nPara: ${bet.contacts.leader.name} y ${bet.contacts.people.name}`,
-                );
-              }}
-            >
-              Slack · Simulado
-            </Button>
           </div>
         );
       })}
-      {slack !== "" && (
-        <div className="slack-preview">
-          <strong>Vista previa · no enviado</strong>
-          <p className="whitespace-pre-wrap">{slack}</p>
-        </div>
-      )}
     </section>
   );
 }

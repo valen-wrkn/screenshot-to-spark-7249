@@ -12,7 +12,7 @@ import { planProblem } from "@/features/skills/bets-model";
 const scope = {
   personName: "Prueba Finance",
   today: "2026-12-11",
-  rated: [{ key: "e2e", name: "End to end" }],
+  applicable: [{ key: "e2e", name: "End to end" }],
   skillNames: { e2e: "End to end", la: "Learning agility" },
 };
 
@@ -21,14 +21,14 @@ const output: BetDocumentOutput = {
   type: "underperformance",
   rationale: "No llegó al cierre mensual dos veces.",
   hardGoals: [
-    { objetivo: "Cerrar el mes en 5 días hábiles", peso: 60 },
-    { objetivo: "Cero errores en conciliaciones", peso: 40 },
+    { objetivo: "Cerrar el mes en 5 días hábiles" },
+    { objetivo: "Cero errores en conciliaciones" },
   ],
   skills: [
     { skill: "e2e", objetivo: "Cierra sus entregas sin seguimiento." },
     { skill: "la", objetivo: "Pide feedback cada semana." },
   ],
-  plan: "Revisión semanal con su líder.",
+  steps: [{ accion: "Revisión semanal con su líder.", fecha: "2026-11-16", dia: -1 }],
   agreements: "",
   start: "2026-11-02",
   duration: 90,
@@ -40,9 +40,9 @@ describe("Bet document import", () => {
     expect(draft.start).toBe("2026-11-02");
     expect(draft.duration).toBe(90);
     expect(draft.hardGoals).toEqual(output.hardGoals);
-    expect(planProblem(draft.type, draft.goals, draft.hardGoals)).toBe("");
+    expect(planProblem(draft.goals, draft.hardGoals, draft.steps)).toBe("");
   });
-  it("keeps only skills the leader already rated and says which were left out", () => {
+  it("keeps only skills applicable to the person and says which were left out", () => {
     const draft = draftFromDocument(output, scope);
     expect(draft.goals).toEqual([
       { skill: "e2e", objetivo: "Cierra sus entregas sin seguimiento." },
@@ -54,33 +54,40 @@ describe("Bet document import", () => {
       "no parece ser el Bet de Prueba Finance",
     );
   });
-  it("splits weights evenly to 100 when the document has none", () => {
-    const draft = draftFromDocument(
-      {
-        ...output,
-        hardGoals: [
-          { objetivo: "A", peso: 0 },
-          { objetivo: "B", peso: 0 },
-          { objetivo: "C", peso: 0 },
-        ],
-      },
-      scope,
-    );
-    expect(draft.hardGoals.map((goal) => goal.peso)).toEqual([34, 33, 33]);
+  it("imports role goals without weights, without inventing any", () => {
+    const draft = draftFromDocument(output, scope);
+    expect(draft.hardGoals).toEqual(output.hardGoals);
+    expect(draft.notes.some((note) => note.includes("peso"))).toBe(false);
   });
-  it("warns instead of silently fixing weights that do not add up to 100", () => {
+  it("imports a skill even without a prior leader rating", () => {
+    const draft = draftFromDocument(output, {
+      ...scope,
+      applicable: [
+        { key: "e2e", name: "End to end" },
+        { key: "la", name: "Learning agility" },
+      ],
+    });
+    expect(draft.goals).toEqual(output.skills);
+  });
+  it("resolves relative check dates from the start without inventing missing dates", () => {
     const draft = draftFromDocument(
       {
         ...output,
-        hardGoals: [
-          { objetivo: "A", peso: 50 },
-          { objetivo: "B", peso: 30 },
+        steps: [
+          { accion: "Revisar cierre", fecha: "", dia: 14 },
+          { accion: "Mentoría", fecha: "", dia: -1 },
+          { accion: "Decisión", fecha: "2027-01-31", dia: -1 },
         ],
       },
       scope,
     );
-    expect(draft.hardGoals.map((goal) => goal.peso)).toEqual([50, 30]);
-    expect(draft.notes.some((note) => note.includes("no suman 100"))).toBe(true);
+    expect(draft.steps).toEqual([
+      { accion: "Revisar cierre", fecha: "2026-11-16" },
+      { accion: "Decisión", fecha: "2027-01-31" },
+      { accion: "Mentoría", fecha: "" },
+    ]);
+    expect(planProblem(draft.goals, draft.hardGoals, draft.steps)).not.toBe("");
+    expect(draft.notes.some((note) => note.includes("sin fecha"))).toBe(true);
   });
   it("keeps underperformance and growth at 90 days and uses today without a clear start", () => {
     const long = draftFromDocument({ ...output, duration: 120, start: "marzo" }, scope);

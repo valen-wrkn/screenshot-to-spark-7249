@@ -15,7 +15,8 @@ export const saveBetAction = createServerFn({ method: "POST" })
       );
     }
     if (data.action.kind !== "propose") {
-      return { id, note: "" };
+      const { syncBetReminders } = await import("./bet-reminders.server");
+      return { id, note: await syncBetReminders(client, id) };
     }
     const { notifyBetProposed } = await import("./slack.server");
     return { id, note: await notifyBetProposed(id) };

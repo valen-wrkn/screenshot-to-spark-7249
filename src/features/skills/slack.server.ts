@@ -29,7 +29,7 @@ function appUrl(path: string): string {
   return `${origin === undefined || origin === "" ? publishedUrl : origin}${path}`;
 }
 
-async function callSlack<Reply>(
+export async function callSlack<Reply>(
   schema: z.ZodType<Reply>,
   method: string,
   init: RequestInit,
@@ -55,32 +55,31 @@ async function callSlack<Reply>(
   return parsed.success ? parsed.data : null;
 }
 
+export async function directChannel(email: string): Promise<string | null> {
+  const lookup = await callSlack(
+    lookupReply,
+    "users.lookupByEmail",
+    { method: "GET" },
+    `?email=${encodeURIComponent(slackAddress(email, process.env["SLACK_TEST_ALIASES"]))}`,
+  );
+  if (lookup?.ok !== true || lookup.user === undefined) {
+    return null;
+  }
+  const opened = await callSlack(openReply, "conversations.open", {
+    method: "POST",
+    body: JSON.stringify({ users: lookup.user.id }),
+  });
+  return opened?.ok === true ? (opened.channel?.id ?? null) : null;
+}
 async function sendDirect(email: string, text: string): Promise<boolean> {
   try {
-    const lookup = await callSlack(
-      lookupReply,
-      "users.lookupByEmail",
-      { method: "GET" },
-      `?email=${encodeURIComponent(slackAddress(email, process.env["SLACK_TEST_ALIASES"]))}`,
-    );
-    if (lookup?.user === undefined) {
-      return false;
-    }
-    const opened = await callSlack(openReply, "conversations.open", {
-      method: "POST",
-      body: JSON.stringify({ users: lookup.user.id }),
-    });
-    if (opened?.channel === undefined) {
+    const channel = await directChannel(email);
+    if (channel === null) {
       return false;
     }
     const posted = await callSlack(postReply, "chat.postMessage", {
       method: "POST",
-      body: JSON.stringify({
-        channel: opened.channel.id,
-        text,
-        unfurl_links: false,
-        username: botName,
-      }),
+      body: JSON.stringify({ channel, text, unfurl_links: false, username: botName }),
     });
     return posted?.ok === true;
   } catch {

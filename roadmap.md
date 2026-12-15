@@ -4,6 +4,13 @@
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
+## Trabajo en curso · Bets
+
+- [ ] Objetivos sin pesos obligatorios e importación de skills como foco.
+- [ ] Plan de acción fechado + check-ins fijos y próximo check visible.
+- [ ] Recordatorios reales por Slack para líder y People; nunca al colaborador.
+- [ ] Verificar privacidad, pruebas y recorrido en pantalla.
+
 ## 1. Lo que ya se logró
 
 - [x] **Plataforma y marca:** nueve pantallas iniciales, identidad oficial de Workana, logo, ícono, colores y tipografías; primera versión publicada.

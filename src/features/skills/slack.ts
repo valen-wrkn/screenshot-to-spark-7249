@@ -129,3 +129,20 @@ export function slackAddress(email: string, aliases: string | undefined): string
   }
   return email;
 }
+
+// Internal check notices never name Bet or expose a rating, and never go to the collaborator.
+export function checkReminderMessage(input: {
+  name: string;
+  date: string;
+  title: string;
+  detail: string;
+  url: string;
+}): string {
+  return [
+    `*Check de desarrollo · ${escapeSlack(input.name)}*`,
+    `${formatDate(input.date)} · ${escapeSlack(input.title)}`,
+    ...(input.detail === "" ? [] : [escapeSlack(input.detail)]),
+    "Revisá el avance y registrá los acuerdos de este check.",
+    `<${input.url}|Abrir seguimiento en Pirámide de Skills>`,
+  ].join("\n");
+}

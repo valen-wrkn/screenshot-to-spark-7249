@@ -15,6 +15,8 @@ import {
   isOverdue,
   pendingEvents,
   planProblem,
+  upcomingChecks,
+  betSkillLabel,
   suggestOutcome,
 } from "@/features/skills/bets-model";
 import type { Bet, BetEvent, BetGoal } from "@/features/skills/bets-model";
@@ -46,6 +48,7 @@ function fixture(): Bet {
       { skill: "la", objetivo: "Aplicar feedback" },
     ],
     initial: { e2e: "BE", la: "BE", bfa: "ME" },
+    steps: [{ fecha: "2026-11-16", accion: "Revisar entregas" }],
     plan: "Plan",
     agreements: "Acuerdos",
     status: "seguimiento",
@@ -138,24 +141,27 @@ describe("Bet lifecycle rules", () => {
   it("suggests extension before day 90 while improvement is incomplete", () => {
     expect(suggestOutcome(fixture(), {}, "2026-12-17").outcome).toBe("extender");
   });
-  it("requires a skill for underperformance and allows growth Bets with only role goals", () => {
-    const role = [
-      { objetivo: "Cerrar el forecast trimestral", peso: 60 },
-      { objetivo: "Liderar el equipo", peso: 40 },
-    ];
-    expect(planProblem("underperformance", [], role)).not.toBe("");
-    expect(planProblem("crecimiento", [], role)).toBe("");
-    expect(planProblem("contratacion", [], [])).not.toBe("");
+  it("accepts role-only underperformance plans and never requires weights", () => {
+    const steps = [{ fecha: "2026-11-16", accion: "Check de resultados" }];
+    expect(planProblem([], [{ objetivo: "Cerrar forecast" }], steps)).toBe("");
+    expect(planProblem([], [{ objetivo: "Margen", peso: 70 }], steps)).toBe("");
+    expect(planProblem([], [], steps)).not.toBe("");
   });
-  it("requires role goal weights to add up to 100", () => {
+  it("requires a dated action plan", () => {
     const goals: Array<BetGoal> = [{ skill: "e2e", objetivo: "Entregar" }];
-    expect(planProblem("underperformance", goals, [{ objetivo: "Margen", peso: 70 }])).not.toBe("");
-    expect(
-      planProblem("underperformance", goals, [
-        { objetivo: "Margen", peso: 70 },
-        { objetivo: "Cobranza", peso: 30 },
-      ]),
-    ).toBe("");
+    expect(planProblem(goals, [], [])).not.toBe("");
+    expect(planProblem(goals, [], [{ fecha: "", accion: "Check" }])).not.toBe("");
+    expect(planProblem(goals, [], [{ fecha: "2026-11-16", accion: "" }])).not.toBe("");
+    expect(planProblem(goals, [], [{ fecha: "2026-11-16", accion: "Check" }])).toBe("");
+  });
+  it("shows the next action-plan check before a later fixed check", () => {
+    const bet = { ...fixture(), steps: [{ fecha: "2026-11-12", accion: "Check cierre" }] };
+    expect(upcomingChecks(bet, "2026-11-10")[0]?.detail).toBe("Check cierre");
+    expect(upcomingChecks({ ...bet, status: "propuesto" }, "2026-11-10")).toEqual([]);
+  });
+  it("translates below expectations into focus skills", () => {
+    expect(betSkillLabel("BE")).toBe("Skill foco a trabajar");
+    expect(betSkillLabel("ME")).toBe("Cumple lo esperado");
   });
   it("adds a check-in every four weeks after day 84 on longer Bets", () => {
     expect(betSchedule("2026-11-02", 180).map((item) => item.day)).toEqual([
@@ -327,6 +333,7 @@ describe("leader proposes, People confirms", () => {
       start: "2027-01-04",
       duration: 90,
       goals: [],
+      steps: [{ fecha: "2026-11-16", accion: "Revisar entregas" }],
       plan: "Plan",
       agreements: "",
     };
