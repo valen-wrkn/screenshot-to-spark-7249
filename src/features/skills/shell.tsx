@@ -15,6 +15,7 @@ import {
   ClipboardCheck,
   ChevronDown,
   ArrowUpRight,
+  Inbox,
 } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode, ReactElement } from "react";
@@ -31,6 +32,7 @@ import { Avatar } from "./shared";
 import { calibrationPending, canSeeTalent, cycleStatus } from "./model";
 import { ChangePasswordButton, SignOutButton } from "./auth";
 import { WorkanaLogo, WorkanaRing } from "./brand";
+import { reviewInbox } from "./inbox-model";
 
 const mainNav = [
   { to: "/", label: "Inicio", icon: House },
@@ -62,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
     cycle,
   } = useSkills();
   const proposals = betNoticesEnabled ? bets.filter((bet) => bet.status === "propuesto").length : 0;
+  const inbox = reviewInbox(viewer, people, bets, betNoticesEnabled);
   const calibrations = calibrationPending(viewer, people).length;
   const calibrationNotice =
     calibrations === 0
@@ -83,7 +86,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
   const currentLabel = location.pathname.startsWith("/personas/")
     ? "Ficha de persona"
     : (mainNav.find((item) => item.to === location.pathname)?.label ??
-      (location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
+      (location.pathname === "/bandeja" ? "Bandeja de entrada" : location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
   function changeViewer(id: string): void {
     setViewerId(id);
     notify("");
@@ -163,6 +166,17 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             <nav aria-label="Administración">
               <Button
                 variant="nav"
+                className={location.pathname === "/bandeja" ? "nav-active" : ""}
+                asChild
+              >
+                <Link to="/bandeja">
+                  <Inbox size={18} />
+                  Bandeja de entrada
+                  <span className="nav-count">{inbox.total}</span>
+                </Link>
+              </Button>
+              <Button
+                variant="nav"
                 className={location.pathname === "/usuarios" ? "nav-active" : ""}
                 asChild
               >
@@ -239,6 +253,10 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
               aria-label="Ver avisos del ciclo"
               title="Avisos del ciclo"
               onClick={() => {
+                if (viewer.role === "superadmin") {
+                  void navigate({ to: "/bandeja" });
+                  return;
+                }
                 notify(
                   proposals === 0 && calibrations === 0
                     ? `Ciclo ${cycle.name} · ${cycleStatus(cycle).toLowerCase()}. No tenés avisos pendientes.`

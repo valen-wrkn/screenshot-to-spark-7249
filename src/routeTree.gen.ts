@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedBandejaRouteImport } from './routes/_authenticated/bandeja'
 import { Route as AuthenticatedBetsRouteImport } from './routes/_authenticated/bets'
 import { Route as AuthenticatedCicloRouteImport } from './routes/_authenticated/ciclo'
 import { Route as AuthenticatedMiEvaluacionRouteImport } from './routes/_authenticated/mi-evaluacion'
@@ -37,6 +38,11 @@ const AuthRoute = AuthRouteImport.update({
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBandejaRoute = AuthenticatedBandejaRouteImport.update({
+  id: '/bandeja',
+  path: '/bandeja',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBetsRoute = AuthenticatedBetsRouteImport.update({
@@ -106,6 +112,7 @@ const ApiPublicSlackEventsRoute = ApiPublicSlackEventsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
+  '/bandeja': typeof AuthenticatedBandejaRoute
   '/bets': typeof AuthenticatedBetsRouteWithChildren
   '/ciclo': typeof AuthenticatedCicloRoute
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
+  '/bandeja': typeof AuthenticatedBandejaRoute
   '/ciclo': typeof AuthenticatedCicloRoute
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/recordatorios': typeof AuthenticatedRecordatoriosRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/bandeja': typeof AuthenticatedBandejaRoute
   '/_authenticated/bets': typeof AuthenticatedBetsRouteWithChildren
   '/_authenticated/ciclo': typeof AuthenticatedCicloRoute
   '/_authenticated/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/bandeja'
     | '/bets'
     | '/ciclo'
     | '/mi-evaluacion'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
+    | '/bandeja'
     | '/ciclo'
     | '/mi-evaluacion'
     | '/recordatorios'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/bandeja'
     | '/_authenticated/bets'
     | '/_authenticated/ciclo'
     | '/_authenticated/mi-evaluacion'
@@ -228,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/bandeja': {
+      id: '/_authenticated/bandeja'
+      path: '/bandeja'
+      fullPath: '/bandeja'
+      preLoaderRoute: typeof AuthenticatedBandejaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/bets': {
@@ -346,6 +365,7 @@ const AuthenticatedPersonasRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedBandejaRoute: typeof AuthenticatedBandejaRoute
   AuthenticatedBetsRoute: typeof AuthenticatedBetsRouteWithChildren
   AuthenticatedCicloRoute: typeof AuthenticatedCicloRoute
   AuthenticatedMiEvaluacionRoute: typeof AuthenticatedMiEvaluacionRoute
@@ -357,6 +377,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedBandejaRoute: AuthenticatedBandejaRoute,
   AuthenticatedBetsRoute: AuthenticatedBetsRouteWithChildren,
   AuthenticatedCicloRoute: AuthenticatedCicloRoute,
   AuthenticatedMiEvaluacionRoute: AuthenticatedMiEvaluacionRoute,

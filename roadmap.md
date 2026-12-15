@@ -6,6 +6,8 @@
 
 ## Ajustes de conversación · 15 de diciembre
 
+- [x] Bandeja de entrada de People: propuestas de Bets y evaluaciones listas para calibrar, con contador y acceso a las revisiones existentes. Reglas y ruta probadas; el navegador confirmó el bloqueo sin sesión. No se pudo comprobar desde la sesión de Valentina porque el ingreso administrado externamente no permite obtenerla desde estas herramientas.
+
 - [x] Renombrar «Mi evaluación» a «Mi conversación».
 - [x] Reapertura individual de la versión final por superadmin, con confirmación y conservación de evaluación/conversación; no reinicia el ciclo ni envía Slack.
 - [ ] Verificar la reapertura de Nicholet desde la sesión de Valentina: no se modificaron sus datos automáticamente.

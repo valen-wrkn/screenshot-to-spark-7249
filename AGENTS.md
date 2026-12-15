@@ -74,3 +74,4 @@ them unused.
 - Mirror the database's Bet check-in days in `betSchedule` and its plan rules in `planProblem`; screen and database must not drift.
 - Leaders only propose Bets; superadmin confirmation starts schedules, so unreviewed Bets never trigger check-ins.
 - Resolve proactive Bet recipients from server-only configuration and return only eligibility to the browser; this keeps recipient identity out of source and preserves review access independently of notices.
+- Derive the People inbox and its navigation count from `reviewInbox` using the existing RLS-scoped snapshot; preserve Bet notice eligibility and reuse authorized proposal/calibration actions so the inbox never creates separate workflow state.
