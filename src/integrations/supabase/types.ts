@@ -817,6 +817,7 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          administra: boolean
           created_at: string
           id: string
           persona_id: string
@@ -827,6 +828,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          administra?: boolean
           created_at?: string
           id?: string
           persona_id: string
@@ -836,6 +838,7 @@ export type Database = {
           ve_talento?: boolean
         }
         Update: {
+          administra?: boolean
           created_at?: string
           id?: string
           persona_id?: string
@@ -893,6 +896,7 @@ export type Database = {
         Returns: boolean
       }
       in_team: { Args: { target: string }; Returns: boolean }
+      people_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_talent_permission: {
         Args: { enabled: boolean; target: string }
         Returns: undefined
