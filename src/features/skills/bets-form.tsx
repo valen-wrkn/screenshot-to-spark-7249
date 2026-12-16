@@ -120,6 +120,40 @@ function BetPlanForm({
   const [checkins, setCheckins] = useState<Array<string>>(bet?.checkins ?? []);
   const [agreements, setAgreements] = useState(bet?.agreements ?? "");
   const [error, setError] = useState("");
+  const draft = bet?.status === "borrador";
+  // A draft keeps whatever is loaded so far, gaps included; nothing is scheduled or sent.
+  async function saveDraft(): Promise<boolean> {
+    if (bet === undefined) {
+      return false;
+    }
+    const problem = betDurationProblem(type, duration);
+    if (problem !== "") {
+      setError(problem);
+      return false;
+    }
+    const id = await saveBet({
+      kind: "draft",
+      betId: bet.id,
+      rationale,
+      type,
+      hardGoals: hardGoals.filter((goal) => goal.objetivo.trim() !== ""),
+      start,
+      duration,
+      leaderId,
+      peopleId,
+      goals: goals.filter((goal) => goal.objetivo.trim() !== ""),
+      steps: steps.filter((step) => step.accion.trim() !== ""),
+      checkins: checkins.filter((date) => date !== "").toSorted(),
+      plan: planText(steps),
+      agreements,
+    });
+    if (id === null) {
+      setError("No se guardó el borrador. Revisá los campos y tus permisos.");
+      return false;
+    }
+    setError("");
+    return true;
+  }
   async function submit(): Promise<void> {
     if (mode === "propose" && rationale.trim() === "") {
       setError("Contá por qué proponés este Bet.");
@@ -149,6 +183,9 @@ function BetPlanForm({
       agreements,
     };
     const fields = { ...base, leaderId, peopleId };
+    if (draft && rationale !== bet.rationale && !(await saveDraft())) {
+      return;
+    }
     const id = await saveBet(
       mode === "propose"
         ? { kind: "propose", personId: person.id, rationale, ...base }
@@ -198,7 +235,7 @@ function BetPlanForm({
           <p>People revisa tu propuesta y la confirma antes de que empiece el seguimiento.</p>
         </div>
       )}
-      {mode === "confirm" && bet !== undefined && (
+      {mode === "confirm" && bet !== undefined && !draft && (
         <div className="info-band">
           <strong>Por qué lo propone el líder</strong>
           <p className="whitespace-pre-wrap">{bet.rationale}</p>
@@ -233,12 +270,12 @@ function BetPlanForm({
         </Select>
         <p>{betTypeHelp[type]}</p>
       </div>
-      {mode === "propose" && (
+      {(mode === "propose" || draft) && (
         <label className="form-label">
           ¿Por qué es un Bet?
           <Textarea
             aria-label="Por qué es un Bet"
-            required
+            required={mode === "propose"}
             maxLength={10_000}
             placeholder="Qué observaste, con ejemplos concretos, y qué esperás lograr con el Bet."
             value={rationale}
@@ -513,8 +550,24 @@ function BetPlanForm({
       <div className="form-actions">
         <Button type="submit" disabled={saving}>
           {mode === "propose" ? <Send size={16} /> : <Save size={16} />}
-          {saving ? "Guardando…" : submitLabels[mode]}
+          {saving ? "Guardando…" : draft ? "Iniciar Bet" : submitLabels[mode]}
         </Button>
+        {draft && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={() => {
+              void saveDraft().then((saved) => {
+                if (saved && bet !== undefined) {
+                  onSaved(bet.id);
+                }
+              });
+            }}
+          >
+            Guardar borrador
+          </Button>
+        )}
       </div>
     </form>
   );
@@ -650,6 +703,12 @@ export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): 
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const decides = canDecideProposal(viewer, bet);
+  const draft = bet.status === "borrador";
+  const discardLabel = draft
+    ? "Descartar borrador"
+    : decides
+      ? "Descartar propuesta"
+      : "Retirar propuesta";
   async function discard(): Promise<void> {
     const id = await saveBet({ kind: "discard", betId: bet.id, reason });
     if (id === null) {
@@ -666,7 +725,7 @@ export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): 
             setConfirming(true);
           }}
         >
-          Revisar y confirmar
+          {draft ? "Revisar e iniciar Bet" : "Revisar y confirmar"}
         </Button>
       )}
       {canWithdrawProposal(viewer, bet) && (
@@ -676,15 +735,19 @@ export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): 
             setDiscarding(true);
           }}
         >
-          {decides ? "Descartar propuesta" : "Retirar propuesta"}
+          {discardLabel}
         </Button>
       )}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="bet-dialog">
           <DialogHeader>
-            <DialogTitle>Confirmar Bet · {person.name}</DialogTitle>
+            <DialogTitle>
+              {draft ? "Iniciar Bet" : "Confirmar Bet"} · {person.name}
+            </DialogTitle>
             <DialogDescription>
-              Ajustá lo que haga falta. Al confirmar empieza el seguimiento con sus check-ins.
+              {draft
+                ? "Completá lo que falte con el líder. Podés guardar el borrador las veces que necesites; al iniciar empieza el seguimiento con sus check-ins."
+                : "Ajustá lo que haga falta. Al confirmar empieza el seguimiento con sus check-ins."}
             </DialogDescription>
           </DialogHeader>
           <BetPlanForm
@@ -701,10 +764,10 @@ export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): 
         <DialogContent className="bet-dialog">
           <DialogHeader>
             <DialogTitle>
-              {decides ? "Descartar propuesta" : "Retirar propuesta"} · {person.name}
+              {discardLabel} · {person.name}
             </DialogTitle>
             <DialogDescription>
-              La propuesta queda en el historial con el motivo; no se abre ningún Bet.
+              Queda en el historial con el motivo; no se abre ningún Bet.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -732,7 +795,7 @@ export function ProposalActions({ bet, person }: { bet: Bet; person: Person }): 
               </p>
             )}
             <Button type="submit" variant="destructive" disabled={saving}>
-              {decides ? "Descartar propuesta" : "Retirar propuesta"}
+              {discardLabel}
             </Button>
           </form>
         </DialogContent>

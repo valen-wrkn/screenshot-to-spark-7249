@@ -8,7 +8,7 @@ import type { CycleAction, SkillsSnapshot, SaveAction } from "./contracts";
 import {
   betGoals,
   betHardGoals,
-  betSteps,
+  betDraftSteps,
   betCheckins,
   betType,
   betRatings,
@@ -147,6 +147,9 @@ export async function readSnapshot(
   }
   const names = new Map((persons.data ?? []).map((row) => [row.id, row.nombre]));
   const roleMap = new Map((roles.data ?? []).map((row) => [row.persona_id, row.role]));
+  const adminIds = new Set(
+    (roles.data ?? []).filter((row) => row.administra).map((row) => row.persona_id),
+  );
   const people = (persons.data ?? []).map((row) =>
     personFromRow(row, roleMap.get(row.id) ?? "colaborador", names, adminIds.has(row.id)),
   );

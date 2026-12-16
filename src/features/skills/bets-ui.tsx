@@ -55,6 +55,7 @@ import {
 } from "./bets-model";
 import type { Bet, BetAction, BetEvent, BetProgress } from "./bets-model";
 import { OpenBetButton, EditBetPlan, ProposalActions, ProposeBetButton } from "./bets-form";
+import { BulkBetImport } from "./bet-bulk-panel";
 
 export function BetTestClock(): ReactElement | null {
   const { viewer, actor, today, testToday, setTestToday } = useSkills();
@@ -145,7 +146,9 @@ function BetRow({ bet }: { bet: Bet }): ReactElement | null {
             <small>
               {bet.status === "propuesto"
                 ? `Inicio propuesto: ${formatDate(bet.start)}`
-                : `Descartada el ${formatDate(bet.closed ?? "")}`}
+                : bet.status === "borrador"
+                  ? `Inicio previsto: ${formatDate(bet.start)}`
+                  : `Descartada el ${formatDate(bet.closed ?? "")}`}
             </small>
           </>
         )}
@@ -180,7 +183,8 @@ export function BetsPage(): ReactElement {
   }
   const active = bets.filter((bet) => bet.status === "seguimiento");
   const proposed = bets.filter((bet) => bet.status === "propuesto");
-  const openIds = [...active, ...proposed].map((bet) => bet.personId);
+  const drafts = bets.filter((bet) => bet.status === "borrador");
+  const openIds = [...active, ...proposed, ...drafts].map((bet) => bet.personId);
   const visible = teamFor(viewer, people).filter(
     (person) => person.id !== viewer.id && person.id !== actor.id,
   );
@@ -192,6 +196,7 @@ export function BetsPage(): ReactElement {
       !betPending(person, openIds),
   );
   const groups = [
+    { title: "Borradores · sin iniciar", items: drafts },
     { title: "Propuestos · esperan a People", items: proposed },
     { title: "En seguimiento", items: active.filter((bet) => !isDueDecision(bet, today)) },
     { title: "Por decidir", items: active.filter((bet) => isDueDecision(bet, today)) },
@@ -218,6 +223,7 @@ export function BetsPage(): ReactElement {
         }
       />
       <BetTestClock />
+      <BulkBetImport />
       {pending.length > 0 && (
         <section className="bet-section">
           <div className="section-heading">
@@ -681,7 +687,9 @@ export function BetDetail({ id }: { id: string }): ReactElement {
             {bet.status === "cerrado" ? "Descargar cancelación" : "Agregar al calendario"}
           </Button>
         )}
-        {bet.status === "propuesto" && <ProposalActions bet={bet} person={person} />}
+        {(bet.status === "propuesto" || bet.status === "borrador") && (
+          <ProposalActions bet={bet} person={person} />
+        )}
         {viewer.admin && bet.status === "seguimiento" && (
           <>
             <EditBetPlan bet={bet} person={person} />
@@ -689,6 +697,15 @@ export function BetDetail({ id }: { id: string }): ReactElement {
           </>
         )}
       </div>
+      {bet.status === "borrador" && (
+        <div className="info-band">
+          <strong>Borrador: el seguimiento todavía no empezó</strong>
+          <p>
+            No hay check-ins agendados ni recordatorios por Slack. People lo revisa con el líder,
+            completa lo que falte y lo inicia.
+          </p>
+        </div>
+      )}
       {bet.status === "seguimiento" && (
         <div className="bet-next-check">
           <strong>Próximo check</strong>
@@ -706,7 +723,12 @@ export function BetDetail({ id }: { id: string }): ReactElement {
       <div className="bet-meta">
         <span>Tipo: {betTypeNames[bet.type]}</span>
         <span>
-          {bet.status === "propuesto" ? "Inicio propuesto" : "Inicio"}: {formatDate(bet.start)}
+          {bet.status === "propuesto"
+            ? "Inicio propuesto"
+            : bet.status === "borrador"
+              ? "Inicio previsto"
+              : "Inicio"}
+          : {formatDate(bet.start)}
         </span>
         <span>Decisión: {formatDate(bet.decision)}</span>
         <span>Líder: {leader?.name ?? bet.leaderId}</span>
@@ -800,7 +822,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
                       <CalendarDays size={15} />
                     </div>
                     <div>
-                      <h3>{formatDate(step.fecha)}</h3>
+                      <h3>{step.fecha === "" ? "Sin fecha" : formatDate(step.fecha)}</h3>
                       <p>{step.accion}</p>
                     </div>
                   </li>
