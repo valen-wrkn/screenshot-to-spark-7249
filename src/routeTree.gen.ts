@@ -18,6 +18,7 @@ import { Route as AuthenticatedCicloRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMiEvaluacionRouteImport } from './routes/_authenticated/mi-evaluacion'
 import { Route as AuthenticatedPersonasRouteImport } from './routes/_authenticated/personas'
 import { Route as AuthenticatedRecordatoriosRouteImport } from './routes/_authenticated/recordatorios'
+import { Route as AuthenticatedReportesRouteImport } from './routes/_authenticated/reportes'
 import { Route as AuthenticatedTopTalentRouteImport } from './routes/_authenticated/top-talent'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedBetsIndexRouteImport } from './routes/_authenticated/bets.index'
@@ -72,6 +73,11 @@ const AuthenticatedRecordatoriosRoute =
     path: '/recordatorios',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedReportesRoute = AuthenticatedReportesRouteImport.update({
+  id: '/reportes',
+  path: '/reportes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTopTalentRoute = AuthenticatedTopTalentRouteImport.update({
   id: '/top-talent',
   path: '/top-talent',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/personas': typeof AuthenticatedPersonasRouteWithChildren
   '/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/reportes': typeof AuthenticatedReportesRoute
   '/top-talent': typeof AuthenticatedTopTalentRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/bets/$id': typeof AuthenticatedBetsIdRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/ciclo': typeof AuthenticatedCicloRoute
   '/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/reportes': typeof AuthenticatedReportesRoute
   '/top-talent': typeof AuthenticatedTopTalentRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/_authenticated/mi-evaluacion': typeof AuthenticatedMiEvaluacionRoute
   '/_authenticated/personas': typeof AuthenticatedPersonasRouteWithChildren
   '/_authenticated/recordatorios': typeof AuthenticatedRecordatoriosRoute
+  '/_authenticated/reportes': typeof AuthenticatedReportesRoute
   '/_authenticated/top-talent': typeof AuthenticatedTopTalentRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/mi-evaluacion'
     | '/personas'
     | '/recordatorios'
+    | '/reportes'
     | '/top-talent'
     | '/usuarios'
     | '/bets/$id'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/ciclo'
     | '/mi-evaluacion'
     | '/recordatorios'
+    | '/reportes'
     | '/top-talent'
     | '/usuarios'
     | '/'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mi-evaluacion'
     | '/_authenticated/personas'
     | '/_authenticated/recordatorios'
+    | '/_authenticated/reportes'
     | '/_authenticated/top-talent'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
@@ -282,6 +294,13 @@ declare module '@tanstack/react-router' {
       path: '/recordatorios'
       fullPath: '/recordatorios'
       preLoaderRoute: typeof AuthenticatedRecordatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/reportes': {
+      id: '/_authenticated/reportes'
+      path: '/reportes'
+      fullPath: '/reportes'
+      preLoaderRoute: typeof AuthenticatedReportesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/top-talent': {
@@ -371,6 +390,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMiEvaluacionRoute: typeof AuthenticatedMiEvaluacionRoute
   AuthenticatedPersonasRoute: typeof AuthenticatedPersonasRouteWithChildren
   AuthenticatedRecordatoriosRoute: typeof AuthenticatedRecordatoriosRoute
+  AuthenticatedReportesRoute: typeof AuthenticatedReportesRoute
   AuthenticatedTopTalentRoute: typeof AuthenticatedTopTalentRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -383,6 +403,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMiEvaluacionRoute: AuthenticatedMiEvaluacionRoute,
   AuthenticatedPersonasRoute: AuthenticatedPersonasRouteWithChildren,
   AuthenticatedRecordatoriosRoute: AuthenticatedRecordatoriosRoute,
+  AuthenticatedReportesRoute: AuthenticatedReportesRoute,
   AuthenticatedTopTalentRoute: AuthenticatedTopTalentRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

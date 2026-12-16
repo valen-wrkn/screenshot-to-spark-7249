@@ -265,11 +265,31 @@ interface BetSuggestion {
   outcome: "superado" | "no_superado" | "extender";
   reason: string;
 }
+// A closed Bet always says whether it ended well, so reporting can count it.
 export const outcomeNames = {
-  superado: "Superado",
+  superado: "Cerrado con éxito",
   extender: "Extender",
-  no_superado: "No superado",
+  no_superado: "Cerrado sin éxito",
   cancelado: "Cancelar Bet",
+};
+export type BetOutcome = "superado" | "extender" | "no_superado" | "cancelado";
+export const outcomeOptions: ReadonlyArray<BetOutcome> = [
+  "superado",
+  "extender",
+  "no_superado",
+  "cancelado",
+];
+// Every decision needs its why; the question follows the result People picked.
+export const outcomeReasonLabel: Readonly<Record<BetOutcome, string>> = {
+  superado: "¿Por qué se cierra con éxito? (obligatorio)",
+  no_superado: "¿Por qué se cierra sin éxito? (obligatorio)",
+  extender: "¿Por qué se extiende? (obligatorio)",
+  cancelado: "¿Por qué se cancela? (obligatorio)",
+};
+export const closedOutcomeNames: Readonly<Record<"superado" | "no_superado" | "cancelado", string>> = {
+  superado: "Cerrado con éxito",
+  no_superado: "Cerrado sin éxito",
+  cancelado: "Cancelado",
 };
 export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

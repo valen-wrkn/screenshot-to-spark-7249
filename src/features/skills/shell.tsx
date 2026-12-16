@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ArrowUpRight,
   Inbox,
+  ChartColumn,
 } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode, ReactElement } from "react";
@@ -86,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
   const currentLabel = location.pathname.startsWith("/personas/")
     ? "Ficha de persona"
     : (mainNav.find((item) => item.to === location.pathname)?.label ??
-      (location.pathname === "/bandeja" ? "Bandeja de entrada" : location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
+      (location.pathname === "/bandeja" ? "Bandeja de entrada" : location.pathname === "/reportes" ? "Reporting" : location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
   function changeViewer(id: string): void {
     setViewerId(id);
     notify("");
@@ -173,6 +174,16 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
                   <Inbox size={18} />
                   Bandeja de entrada
                   <span className="nav-count">{inbox.total}</span>
+                </Link>
+              </Button>
+              <Button
+                variant="nav"
+                className={location.pathname === "/reportes" ? "nav-active" : ""}
+                asChild
+              >
+                <Link to="/reportes">
+                  <ChartColumn size={18} />
+                  Reporting
                 </Link>
               </Button>
               <Button

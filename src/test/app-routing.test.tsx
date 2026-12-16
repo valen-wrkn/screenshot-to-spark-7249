@@ -13,6 +13,12 @@ describe("App routing", () => {
     expect(matches.map((match) => match.routeId)).toContain("/_authenticated");
     expect(matches.at(-1)?.routeId).toBe("/_authenticated/bandeja");
   });
+  it("places reporting under the authenticated layout", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/reportes");
+    expect(matches.map((match) => match.routeId)).toContain("/_authenticated");
+    expect(matches.at(-1)?.routeId).toBe("/_authenticated/reportes");
+  });
   it("matches a page for / instead of falling back to not found", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

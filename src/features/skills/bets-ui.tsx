@@ -44,6 +44,9 @@ import {
   betStatusNames,
   betTypeNames,
   outcomeNames,
+  outcomeOptions,
+  outcomeReasonLabel,
+  closedOutcomeNames,
   pendingEvents,
   suggestOutcome,
   upcomingChecks,
@@ -131,7 +134,7 @@ function BetRow({ bet }: { bet: Bet }): ReactElement | null {
           </>
         ) : bet.status === "cerrado" ? (
           <>
-            <strong>{bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}</strong>
+            <strong>{bet.outcome === null ? "Cerrado" : closedOutcomeNames[bet.outcome]}</strong>
             <small>
               {formatDate(bet.start)} · {formatDate(bet.closed ?? "")}
             </small>
@@ -541,15 +544,9 @@ function CloseBet({ bet, person }: { bet: Bet; person: Person }): ReactElement {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {["superado", "extender", "no_superado", "cancelado"].map((value) => (
+                {outcomeOptions.map((value) => (
                   <SelectItem key={value} value={value}>
-                    {value === "superado"
-                      ? "Superado"
-                      : value === "extender"
-                        ? "Extender"
-                        : value === "no_superado"
-                          ? "No superado"
-                          : "Cancelar Bet"}
+                    {outcomeNames[value]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -598,9 +595,10 @@ function CloseBet({ bet, person }: { bet: Bet; person: Person }): ReactElement {
               />
             </label>
             <label className="form-label">
-              Motivo obligatorio
+              {outcomeReasonLabel[outcome]}
               <Textarea
                 aria-label="Motivo de la decisión"
+                placeholder="Qué objetivos se cumplieron o no, y con qué evidencia."
                 required
                 maxLength={10_000}
                 value={reason}
@@ -609,7 +607,9 @@ function CloseBet({ bet, person }: { bet: Bet; person: Person }): ReactElement {
                 }}
               />
             </label>
-            {outcome === "cancelado" && <p>No cuenta como resultado; se conserva la auditoría.</p>}
+            {outcome === "cancelado" && (
+              <p>No cuenta como resultado en el reporting; se conserva la auditoría.</p>
+            )}
             {error !== "" && (
               <p className="text-destructive" role="alert">
                 {error}
@@ -661,7 +661,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
         title={person.name}
         description={
           bet.status === "cerrado"
-            ? `${betTypeNames[bet.type]} · Historial · ${bet.outcome === null ? "Cerrado" : outcomeNames[bet.outcome]}`
+            ? `${betTypeNames[bet.type]} · Historial · ${bet.outcome === null ? "Cerrado" : closedOutcomeNames[bet.outcome]}`
             : bet.status === "seguimiento"
               ? `${betTypeNames[bet.type]} · Día ${elapsedDays(bet.start, today)} de ${bet.duration} · En seguimiento`
               : `${betTypeNames[bet.type]} · ${betStatusNames[bet.status]}`
@@ -814,7 +814,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
           <div className="info-band">
             <strong>
               {bet.status === "cerrado"
-                ? `Cierre · ${formatDate(bet.closed ?? "")}`
+                ? `${bet.outcome === null ? "Cierre" : closedOutcomeNames[bet.outcome]} · ${formatDate(bet.closed ?? "")} · Motivo`
                 : bet.status === "descartado"
                   ? `Propuesta descartada · ${formatDate(bet.closed ?? "")}`
                   : "Motivo de extensión"}

@@ -4,6 +4,13 @@
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
 
+## Reporting · 16 de diciembre
+
+- [x] Segmento «Reporting» solo para superadmins: movimientos de calificación entre ciclos (Below→Meets, Meets→Below, etc.), distribución por skill, tabla por equipo, avance del ciclo, señales de talento y Bets (tasa de éxito, por tipo y motivo de cada cierre). Filtros por ciclo y por equipo. Cálculos probados; se comprobó en el navegador que un líder no lo ve.
+- [x] Cierre de Bet: resultado «Cerrado con éxito / sin éxito» y motivo obligatorio con la pregunta según el resultado.
+- [ ] Ver la pantalla desde la sesión de Valentina: no se pudo abrir con su usuario desde estas herramientas.
+- [ ] Los movimientos entre ciclos se llenan recién al abrir el segundo ciclo; hoy solo existe Q4 2026 y ningún Bet cerrado.
+
 ## Ajustes de conversación · 15 de diciembre
 
 - [x] Bandeja de entrada de People: propuestas de Bets y evaluaciones listas para calibrar, con contador y acceso a las revisiones existentes. Reglas y ruta probadas; el navegador confirmó el bloqueo sin sesión. No se pudo comprobar desde la sesión de Valentina porque el ingreso administrado externamente no permite obtenerla desde estas herramientas.
