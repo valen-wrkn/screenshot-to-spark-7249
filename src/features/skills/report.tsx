@@ -575,7 +575,7 @@ function ReportContent(): ReactElement {
 
 export function ReportPage(): ReactElement {
   const { viewer } = useSkills();
-  if (viewer.role !== "superadmin") {
+  if (!viewer.admin) {
     return <Restricted />;
   }
   return (

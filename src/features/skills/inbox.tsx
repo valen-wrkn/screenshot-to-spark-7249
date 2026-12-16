@@ -8,7 +8,7 @@ import { reviewInbox } from "./inbox-model";
 
 export function InboxPage(): ReactElement {
   const { viewer, people, bets, betNoticesEnabled } = useSkills();
-  if (viewer.role !== "superadmin") {
+  if (!viewer.admin) {
     return <Restricted />;
   }
   const pending = reviewInbox(viewer, people, bets, betNoticesEnabled);

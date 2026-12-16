@@ -50,10 +50,10 @@ async function everyPage<Row>(
   return page.length === pageSize ? everyPage(read, all) : all;
 }
 
-// Reporting is People-only: the effective role is checked here and RLS still scopes every row.
+// Reporting is People-only: the People admin is checked here and RLS still scopes every row.
 export async function readReportHistory(client: Client): Promise<ReportHistory> {
-  const role = await client.rpc("viewer_role");
-  if (role.error !== null || role.data !== "superadmin") {
+  const admin = await client.rpc("people_admin");
+  if (admin.error !== null || !admin.data) {
     throw new Error("El reporting está disponible solo para People.");
   }
   const [ratings, shared] = await Promise.all([

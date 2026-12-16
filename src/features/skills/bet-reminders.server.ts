@@ -30,7 +30,7 @@ async function sync(client: SupabaseClient<Database>, betId: string): Promise<st
   if (error !== null || bet === null) {
     return "No pudimos programar los recordatorios de Slack.";
   }
-  if (bet.estado === "propuesto" || bet.estado === "descartado") {
+  if (bet.estado === "borrador" || bet.estado === "propuesto" || bet.estado === "descartado") {
     return "";
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

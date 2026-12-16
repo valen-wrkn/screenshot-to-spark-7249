@@ -14,7 +14,7 @@ export function reviewInbox(
   bets: ReadonlyArray<Pick<Bet, "status">>,
   betNoticesEnabled: boolean,
 ): InboxCounts {
-  if (viewer.role !== "superadmin") {
+  if (!viewer.admin) {
     return { proposals: 0, calibrations: 0, total: 0 };
   }
   const proposals = betNoticesEnabled

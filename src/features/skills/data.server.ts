@@ -31,9 +31,9 @@ export async function scopedClient(
   if (viewerId === null) {
     return client;
   }
-  const { data, error } = await client.rpc("has_role", { _user_id: userId, _role: "superadmin" });
+  const { data, error } = await client.rpc("people_admin");
   if (error !== null || !data) {
-    throw new Error("Solo el superadmin puede usar Ver como…");
+    throw new Error("Solo quien administra la plataforma puede usar Ver como…");
   }
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -51,6 +51,7 @@ function personFromRow(
   row: Tables<"personas">,
   role: Person["role"],
   names: ReadonlyMap<string, string>,
+  admin: boolean,
 ): Person {
   if (row.nivel !== 1 && row.nivel !== 2 && row.nivel !== 3) {
     throw new Error("Nivel de persona inválido.");
@@ -64,6 +65,7 @@ function personFromRow(
     level: row.nivel,
     leader: row.lider === null ? "" : (names.get(row.lider) ?? ""),
     role,
+    admin: admin && role === "superadmin",
     active: row.activa,
     talent: "",
     betStart: "",
@@ -146,7 +148,7 @@ export async function readSnapshot(
   const names = new Map((persons.data ?? []).map((row) => [row.id, row.nombre]));
   const roleMap = new Map((roles.data ?? []).map((row) => [row.persona_id, row.role]));
   const people = (persons.data ?? []).map((row) =>
-    personFromRow(row, roleMap.get(row.id) ?? "colaborador", names),
+    personFromRow(row, roleMap.get(row.id) ?? "colaborador", names, adminIds.has(row.id)),
   );
   const personMap = new Map(people.map((person) => [person.id, person]));
   for (const row of evaluations.data ?? []) {
@@ -196,9 +198,14 @@ export async function readSnapshot(
   if (effectiveError !== null || effective === null || !personMap.has(effective)) {
     throw new Error("No se encontró la persona de esta sesión.");
   }
-  const actor = personFromRow(actorRow.data, actorRole.data.role, names);
+  const actor = personFromRow(
+    actorRow.data,
+    actorRole.data.role,
+    names,
+    actorRole.data.administra,
+  );
   let choices: SkillsSnapshot["choices"] = [];
-  if (actor.role === "superadmin") {
+  if (actor.admin) {
     const [allPeople, allRoles] = await Promise.all([
       base.from("personas").select("id,nombre,activa"),
       base.from("user_roles").select("persona_id,role"),
@@ -232,7 +239,7 @@ export async function readSnapshot(
   const viewer = personMap.get(effective);
   return {
     betNoticesEnabled:
-      viewer?.role === "superadmin" &&
+      viewer?.admin === true &&
       receivesBetNotices(viewer.email, process.env["BET_NOTIFICATION_EMAIL"]),
     bets: (bets.data ?? []).map((row): Bet => {
       if (
@@ -261,7 +268,7 @@ export async function readSnapshot(
         goals: betGoals.parse(row.objetivos),
         initial: betRatings.parse(row.iniciales),
         plan: row.plan,
-        steps: betSteps.parse(row.acciones),
+        steps: betDraftSteps.parse(row.acciones),
         checkins: betCheckins.parse(row.checkins),
         agreements: row.acuerdos,
         status: row.estado,

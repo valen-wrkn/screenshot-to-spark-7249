@@ -34,6 +34,8 @@ export interface Person {
   level: Level;
   leader: string;
   role: Role;
+  // Only the People admin manages users, cycles, reporting, calibration and Bets.
+  admin: boolean;
   talent: "" | "top" | "bet";
   betStart: string;
   active: boolean;
@@ -252,7 +254,7 @@ export function canConverse(person: Pick<Person, "stage">): boolean {
 
 // Who is waiting on the viewer: People calibrates what is ready, leaders finish what was calibrated.
 export function calibrationPending(viewer: Person, people: ReadonlyArray<Person>): Array<Person> {
-  const wanted: Stage = viewer.role === "superadmin" ? "listo" : "calibrado";
+  const wanted: Stage = viewer.admin ? "listo" : "calibrado";
   return teamFor(viewer, people).filter(
     (person) => person.id !== viewer.id && person.stage === wanted,
   );

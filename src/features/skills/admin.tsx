@@ -49,7 +49,7 @@ export function CyclePage(): ReactElement {
           </span>
         }
       />
-      {viewer.role === "superadmin" && <CycleControl />}
+      {viewer.admin && <CycleControl />}
       <CalibrationQueue />
       <div className="table-section">
         <div className="table-scroll">
@@ -150,7 +150,7 @@ export function CyclePage(): ReactElement {
 
 export function UsersPage(): ReactElement {
   const { viewer, people, talentEnabled, toggleTalent, saving } = useSkills();
-  if (viewer.role !== "superadmin") {
+  if (!viewer.admin) {
     return <Restricted />;
   }
   return (
@@ -298,7 +298,7 @@ export function RemindersPage(): ReactElement {
   const { viewer, notify, cycle } = useSkills();
   const [enabled, setEnabled] = useState(reminderDefinitions.map((reminder) => reminder.id));
   const [preview, setPreview] = useState(reminderDefinitions[0]?.id ?? "");
-  if (viewer.role !== "superadmin") {
+  if (!viewer.admin) {
     return <Restricted />;
   }
   return (

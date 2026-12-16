@@ -525,7 +525,7 @@ export function OpenBetButton({ person }: { person: Person }): ReactElement | nu
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   if (
-    viewer.role !== "superadmin" ||
+    !viewer.admin ||
     viewer.id === person.id ||
     actor.id === person.id ||
     !person.active ||

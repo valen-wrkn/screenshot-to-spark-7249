@@ -12,7 +12,7 @@ export function CalibrationQueue(): ReactElement | null {
   if (pending.length === 0) {
     return null;
   }
-  const admin = viewer.role === "superadmin";
+  const admin = viewer.admin;
   return (
     <section className="bet-section" aria-label="Calibración de evaluaciones">
       <div className="section-heading">

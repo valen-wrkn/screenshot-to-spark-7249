@@ -99,7 +99,7 @@ function LeaderEvaluation({ person }: { person: Person }): ReactElement {
   const [incomplete, setIncomplete] = useState(false);
   const missing = missingLeaderEvidence(person.leaderRatings, person.leaderEvidence);
   const locked = person.stage === "final";
-  const admin = viewer.role === "superadmin";
+  const admin = viewer.admin;
   function save(next: "none" | "ready" | "final", message: string): void {
     setChecked(true);
     setIncomplete(false);
@@ -578,7 +578,7 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
             <ProposeBetButton person={person} />
           </div>
         )}
-        {viewer.role === "superadmin" && (
+        {viewer.admin && (
           <div className="header-actions">
             <OpenBetButton person={person} />
             <Button

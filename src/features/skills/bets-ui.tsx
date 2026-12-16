@@ -682,7 +682,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
           </Button>
         )}
         {bet.status === "propuesto" && <ProposalActions bet={bet} person={person} />}
-        {viewer.role === "superadmin" && bet.status === "seguimiento" && (
+        {viewer.admin && bet.status === "seguimiento" && (
           <>
             <EditBetPlan bet={bet} person={person} />
             <CloseBet key={bet.updated} bet={bet} person={person} />
@@ -948,7 +948,7 @@ export function BetDetail({ id }: { id: string }): ReactElement {
 export function ProposalNotice(): ReactElement | null {
   const { bets, people, viewer } = useSkills();
   const proposed = bets.filter((bet) => bet.status === "propuesto");
-  if (viewer.role !== "superadmin" || proposed.length === 0) {
+  if (!viewer.admin || proposed.length === 0) {
     return null;
   }
   return (

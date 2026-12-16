@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
   const calibrationNotice =
     calibrations === 0
       ? ""
-      : viewer.role === "superadmin"
+      : viewer.admin
         ? `Tenés ${calibrations} ${calibrations === 1 ? "evaluación lista" : "evaluaciones listas"} para calibrar en Ciclo.`
         : `People calibró ${calibrations} ${calibrations === 1 ? "evaluación" : "evaluaciones"} de tu equipo: hacé los ajustes y guardá la versión final.`;
   const location = useLocation();
@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             </Button>
           ))}
         </nav>
-        {viewer.role === "superadmin" && (
+        {viewer.admin && (
           <>
             <p className="nav-caption admin-caption">ADMINISTRACIÓN</p>
             <nav aria-label="Administración">
@@ -224,8 +224,10 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             <div>
               <strong>{viewer.name}</strong>
               <span>
-                {viewer.role === "superadmin"
+                {viewer.admin
                   ? "Superadmin"
+                  : viewer.role === "superadmin"
+                  ? "Vista completa"
                   : viewer.role === "lider"
                     ? "Líder"
                     : "Colaborador"}
@@ -264,7 +266,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
               aria-label="Ver avisos del ciclo"
               title="Avisos del ciclo"
               onClick={() => {
-                if (viewer.role === "superadmin") {
+                if (viewer.admin) {
                   void navigate({ to: "/bandeja" });
                   return;
                 }
@@ -303,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
             </span>
           </div>
         </header>
-        {actor.role === "superadmin" && (
+        {actor.admin && (
           <div className="view-as">
             <span>
               <span className="simulation-dot" />

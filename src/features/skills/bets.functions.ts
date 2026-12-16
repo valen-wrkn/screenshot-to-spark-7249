@@ -14,6 +14,9 @@ export const saveBetAction = createServerFn({ method: "POST" })
         "No se pudo guardar el Bet. Revisá los campos y tus permisos e intentá nuevamente.",
       );
     }
+    if (data.action.kind === "draft") {
+      return { id, note: "" };
+    }
     if (data.action.kind !== "propose") {
       const { syncBetReminders } = await import("./bet-reminders.server");
       return { id, note: await syncBetReminders(client, id) };

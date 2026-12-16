@@ -67,7 +67,7 @@ export function SkillsProvider({
     throw new Error("No se encontró la persona de esta sesión.");
   }
   function setViewerId(id: string): void {
-    if (data.actor.role !== "superadmin") {
+    if (!data.actor.admin) {
       return;
     }
     setDrafts({});

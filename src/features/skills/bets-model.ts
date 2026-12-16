@@ -22,6 +22,15 @@ export const betHardGoals = z
 export const betSteps = z
   .array(z.object({ fecha: z.iso.date(), accion: z.string().trim().min(1).max(3000) }))
   .max(40);
+// A draft may still have steps without a date; they are completed before the Bet starts.
+export const betDraftSteps = z
+  .array(
+    z.object({
+      fecha: z.union([z.iso.date(), z.literal("")]),
+      accion: z.string().trim().min(1).max(3000),
+    }),
+  )
+  .max(40);
 // Check-in dates a Bet brings from its document; empty means the automatic schedule.
 export const betCheckins = z.array(z.iso.date()).max(24);
 export const betRatings = z.partialRecord(key, rating);
@@ -79,6 +88,33 @@ export const betAction = z.discriminatedUnion("kind", [
     }),
   z
     .object({ kind: z.literal("confirm"), betId: z.uuid(), ...planFields })
+    .refine((value) => betDurationProblem(value.type, value.duration) === "", {
+      message: "Duración inválida para el tipo de Bet",
+      path: ["duration"],
+    }),
+  // People saves a Bet without starting it: no schedule, no reminders, gaps allowed.
+  z
+    .object({
+      kind: z.literal("draft"),
+      personId: z.string().min(1).optional(),
+      betId: z.uuid().optional(),
+      rationale: z.string().trim().max(10_000),
+      type: betType,
+      hardGoals: betHardGoals,
+      start: z.iso.date(),
+      duration: z.number().int().min(1).max(730),
+      leaderId: z.string().max(60).optional(),
+      peopleId: z.string().max(60).optional(),
+      goals: betGoals,
+      steps: betDraftSteps,
+      checkins: betCheckins,
+      plan: z.string().max(10_000),
+      agreements: z.string().max(10_000),
+    })
+    .refine((value) => (value.personId === undefined) !== (value.betId === undefined), {
+      message: "El borrador es de una persona o de un Bet existente",
+      path: ["betId"],
+    })
     .refine((value) => betDurationProblem(value.type, value.duration) === "", {
       message: "Duración inválida para el tipo de Bet",
       path: ["duration"],
@@ -188,8 +224,9 @@ export function betSkillLabel(value: "BE" | "ME" | "EE" | undefined): string {
   return "Skill foco a trabajar";
 }
 export type BetProgress = z.infer<typeof betProgress>;
-export type BetStatus = "propuesto" | "seguimiento" | "cerrado" | "descartado";
+export type BetStatus = "borrador" | "propuesto" | "seguimiento" | "cerrado" | "descartado";
 export const betStatusNames: Readonly<Record<BetStatus, string>> = {
+  borrador: "Borrador · sin iniciar",
   propuesto: "Propuesto · espera a People",
   seguimiento: "En seguimiento",
   cerrado: "Cerrado",
@@ -197,6 +234,7 @@ export const betStatusNames: Readonly<Record<BetStatus, string>> = {
 };
 export function isBetStatus(value: string): value is BetStatus {
   return (
+    value === "borrador" ||
     value === "propuesto" ||
     value === "seguimiento" ||
     value === "cerrado" ||
@@ -482,11 +520,12 @@ export function canReadBet(
       (viewer.role === "lider" && enabled.includes(viewer.id) && teamIds.includes(person.id)))
   );
 }
-// A person has at most one Bet under way: in follow-up or waiting for People.
+// A person has at most one Bet under way: a draft, waiting for People or in follow-up.
 export function hasOpenBet(personId: string, bets: ReadonlyArray<Bet>): boolean {
   return bets.some(
     (bet) =>
-      bet.personId === personId && (bet.status === "seguimiento" || bet.status === "propuesto"),
+      bet.personId === personId &&
+      (bet.status === "seguimiento" || bet.status === "propuesto" || bet.status === "borrador"),
   );
 }
 // Leaders propose for their team; People opens directly, so it never proposes.
@@ -506,12 +545,13 @@ export function canProposeBet(
   );
 }
 export function canDecideProposal(viewer: Person, bet: Bet): boolean {
-  return bet.status === "propuesto" && viewer.role === "superadmin";
+  return (bet.status === "propuesto" || bet.status === "borrador") && viewer.admin;
 }
 export function canWithdrawProposal(viewer: Person, bet: Bet): boolean {
-  return (
-    bet.status === "propuesto" && (viewer.role === "superadmin" || bet.proposedBy === viewer.id)
-  );
+  if (bet.status === "borrador") {
+    return viewer.admin;
+  }
+  return bet.status === "propuesto" && (viewer.admin || bet.proposedBy === viewer.id);
 }
 function escapeIcs(value: string): string {
   return value
