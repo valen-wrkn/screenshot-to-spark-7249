@@ -14,3 +14,4 @@
 - Build cycle-review rows from `cycleLeaders` and `directReports` (direct reports only, superadmins included) and open step detail from `stepBreakdown`; each person is counted under exactly one leader.
 - Compute every People metric in `report-model.ts` from the RLS-scoped snapshot plus the archive read by `report.server.ts`, which checks the effective superadmin role and pages past the API row cap; reporting never gets elevated credentials or its own stored numbers.
 - Take Bet outcome wording from `closedOutcomeNames`/`outcomeReasonLabel` and count success as succeeded over closed-with-result (cancelled excluded) in `betReport`; the close dialog and the report must not disagree.
+- Keep the Bet document prompt in `bet-import.server.ts` aligned with Workana's document sections and let `draftFromDocument` derive start/duration from the closing date and surface undefined items as reviewer notes; the model copies wording and never fills gaps.

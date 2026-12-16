@@ -8,6 +8,8 @@
 
 - [x] Segmento «Reporting» solo para superadmins: movimientos de calificación entre ciclos (Below→Meets, Meets→Below, etc.), distribución por skill, tabla por equipo, avance del ciclo, señales de talento y Bets (tasa de éxito, por tipo y motivo de cada cierre). Filtros por ciclo y por equipo. Cálculos probados; se comprobó en el navegador que un líder no lo ve.
 - [x] Cierre de Bet: resultado «Cerrado con éxito / sin éxito» y motivo obligatorio con la pregunta según el resultado.
+- [x] Lectura de documentos de Bet ajustada al formato real de Workana (Ficha, por qué, lo que ya funciona, habilidades foco, objetivos, recorrido, acompañamiento); probada con el documento compartido por Valentina.
+- [ ] Decidir si los check-ins automáticos cada dos semanas siguen junto a los check-ins mensuales que traen los documentos.
 - [ ] Ver la pantalla desde la sesión de Valentina: no se pudo abrir con su usuario desde estas herramientas.
 - [ ] Los movimientos entre ciclos se llenan recién al abrir el segundo ciclo; hoy solo existe Q4 2026 y ningún Bet cerrado.
 

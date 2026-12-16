@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addDays, betDurationProblem, betType, betTypeDuration } from "./bets-model";
+import { addDays, betDurationProblem, betType, betTypeDuration, elapsedDays } from "./bets-model";
 import type { BetGoal, BetHardGoal, BetStep, BetType } from "./bets-model";
 import type { Role } from "./model";
 
@@ -26,7 +26,11 @@ export const betDocumentOutput = z.object({
   ),
   agreements: z.string().max(10_000),
   start: z.string().max(40),
+  // Closing date of the document; with it the start or the duration can be worked out.
+  end: z.string().max(40),
   duration: z.number(),
+  // What the document itself leaves "por definir".
+  pending: z.array(z.string().max(400)),
 });
 
 export type BetDocumentOutput = z.infer<typeof betDocumentOutput>;
@@ -130,6 +134,37 @@ function draftDuration(type: BetType, stated: number, notes: Array<string>): num
   return type === "contratacion" ? Math.min(duration, 730) : 90;
 }
 
+interface DraftPeriod {
+  start: string;
+  duration: number;
+}
+
+// Bet documents usually give the closing date and no start. With both dates the duration is
+// their distance; with only the closing date the start is counted back from it.
+function draftPeriod(output: BetDocumentOutput, today: string, notes: Array<string>): DraftPeriod {
+  const start = z.iso.date().safeParse(output.start.trim());
+  const end = z.iso.date().safeParse(output.end.trim());
+  if (start.success) {
+    return {
+      start: start.data,
+      duration:
+        end.success && end.data > start.data
+          ? elapsedDays(start.data, end.data)
+          : output.duration,
+    };
+  }
+  if (end.success) {
+    const stated = Math.round(output.duration);
+    const length = stated >= 1 && stated <= 730 ? stated : betTypeDuration[output.type];
+    notes.push(
+      `El documento da el cierre (${end.data}) pero no el inicio: quedó ${length} días antes. Revisá la fecha de inicio.`,
+    );
+    return { start: addDays(end.data, -length), duration: length };
+  }
+  notes.push("El documento no trae una fecha de inicio clara: quedó la de hoy.");
+  return { start: today, duration: output.duration };
+}
+
 export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope): BetDraft {
   if (!output.mentioned) {
     throw new Error(
@@ -159,20 +194,29 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
   if (goals.length === 0 && hardGoals.length === 0) {
     notes.push("No encontré skills ni objetivos del rol: cargá al menos uno.");
   }
-  const dated = z.iso.date().safeParse(output.start.trim());
-  if (!dated.success) {
-    notes.push("El documento no trae una fecha de inicio clara: quedó la de hoy.");
+  const period = draftPeriod(output, scope.today, notes);
+  const steps = draftSteps(output.steps, period.start, notes);
+  if (steps.some((step) => step.fecha !== "" && step.fecha < period.start)) {
+    notes.push(
+      "Hay pasos del plan anteriores a la fecha de inicio: revisá si el Bet empezó antes.",
+    );
   }
-  const start = dated.success ? dated.data : scope.today;
+  const pending = output.pending
+    .map((item) => item.trim())
+    .filter((item) => item !== "")
+    .slice(0, 8);
+  if (pending.length > 0) {
+    notes.push(`El documento deja por definir: ${pending.join(" · ")}`);
+  }
   return {
     type: output.type,
     rationale: output.rationale.trim(),
     hardGoals,
     goals,
-    steps: draftSteps(output.steps, start, notes),
+    steps,
     agreements: output.agreements.trim(),
-    start,
-    duration: draftDuration(output.type, output.duration, notes),
+    start: period.start,
+    duration: draftDuration(output.type, period.duration, notes),
     notes,
   };
 }

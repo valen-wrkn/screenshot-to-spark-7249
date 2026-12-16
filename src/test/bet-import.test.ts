@@ -31,7 +31,9 @@ const output: BetDocumentOutput = {
   steps: [{ accion: "Revisión semanal con su líder.", fecha: "2026-11-16", dia: -1 }],
   agreements: "",
   start: "2026-11-02",
+  end: "",
   duration: 90,
+  pending: [],
 };
 
 describe("Bet document import", () => {
@@ -100,6 +102,44 @@ describe("Bet document import", () => {
     expect(
       draftFromDocument({ ...output, type: "contratacion", duration: 180 }, scope).duration,
     ).toBe(180);
+  });
+  it("counts the start back from the closing date when the document gives only the closing", () => {
+    const draft = draftFromDocument(
+      {
+        ...output,
+        type: "contratacion",
+        start: "",
+        end: "2027-03-15",
+        duration: 0,
+        steps: [
+          { accion: "Presentación", fecha: "2026-12-09", dia: -1 },
+          { accion: "Check-in 2", fecha: "2027-01-15", dia: -1 },
+        ],
+      },
+      scope,
+    );
+    expect(draft.start).toBe("2026-12-15");
+    expect(draft.duration).toBe(90);
+    expect(draft.notes.some((note) => note.includes("2027-03-15"))).toBe(true);
+    expect(draft.notes.some((note) => note.includes("anteriores a la fecha de inicio"))).toBe(true);
+  });
+  it("takes the duration from the start and closing dates of the document", () => {
+    const draft = draftFromDocument(
+      { ...output, start: "2026-12-15", end: "2027-02-13", duration: 0 },
+      scope,
+    );
+    expect(draft.start).toBe("2026-12-15");
+    expect(draft.duration).toBe(60);
+  });
+  it("tells the reviewer what the document leaves undefined instead of filling it in", () => {
+    const draft = draftFromDocument(
+      { ...output, pending: ["Umbral del objetivo 1", " ", "Meta de adopción"] },
+      scope,
+    );
+    expect(draft.notes).toContain(
+      "El documento deja por definir: Umbral del objetivo 1 · Meta de adopción",
+    );
+    expect(draft.hardGoals).toEqual(output.hardGoals);
   });
   it("lets only People and leaders with talent access load a document, never the evaluated person", () => {
     const base = { talent: true, effectiveId: "18", targetId: "49", active: true };
