@@ -25,6 +25,8 @@ export const betDocumentOutput = z.object({
     z.object({ accion: z.string().max(3000), fecha: z.string().max(40), dia: z.number() }),
   ),
   agreements: z.string().max(10_000),
+  // Check-in dates the document already sets (its Ficha): they replace the automatic schedule.
+  checkins: z.array(z.string().max(40)),
   start: z.string().max(40),
   // Closing date of the document; with it the start or the duration can be worked out.
   end: z.string().max(40),
@@ -41,6 +43,7 @@ export interface BetDraft {
   hardGoals: Array<BetHardGoal>;
   goals: Array<BetGoal>;
   steps: Array<BetStep>;
+  checkins: Array<string>;
   agreements: string;
   start: string;
   duration: number;
@@ -134,6 +137,36 @@ function draftDuration(type: BetType, stated: number, notes: Array<string>): num
   return type === "contratacion" ? Math.min(duration, 730) : 90;
 }
 
+// The document's own check-in dates are used as they are; only the ones that fall outside the
+// Bet are left out, and the reviewer is told. Without any, the automatic schedule applies.
+function draftCheckins(
+  source: ReadonlyArray<string>,
+  start: string,
+  duration: number,
+  notes: Array<string>,
+): Array<string> {
+  const dates = [
+    ...new Set(
+      source.flatMap((item) => {
+        const parsed = z.iso.date().safeParse(item.trim());
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+  ].toSorted();
+  const inside = dates.filter((date) => date >= start && date < addDays(start, duration));
+  if (inside.length < dates.length) {
+    notes.push(
+      "Hay check-ins del documento fuera del período del Bet (antes del inicio o desde la fecha de decisión): no entraron. Revisá inicio y duración.",
+    );
+  }
+  if (inside.length === 0) {
+    notes.push(
+      "El documento no trae fechas de check-in: la plataforma los agenda cada dos semanas. Podés cargar las tuyas.",
+    );
+  }
+  return inside.slice(0, 24);
+}
+
 interface DraftPeriod {
   start: string;
   duration: number;
@@ -195,12 +228,14 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
     notes.push("No encontré skills ni objetivos del rol: cargá al menos uno.");
   }
   const period = draftPeriod(output, scope.today, notes);
+  const duration = draftDuration(output.type, period.duration, notes);
   const steps = draftSteps(output.steps, period.start, notes);
   if (steps.some((step) => step.fecha !== "" && step.fecha < period.start)) {
     notes.push(
       "Hay pasos del plan anteriores a la fecha de inicio: revisá si el Bet empezó antes.",
     );
   }
+  const checkins = draftCheckins(output.checkins, period.start, duration, notes);
   const pending = output.pending
     .map((item) => item.trim())
     .filter((item) => item !== "")
@@ -214,9 +249,10 @@ export function draftFromDocument(output: BetDocumentOutput, scope: DraftScope):
     hardGoals,
     goals,
     steps,
+    checkins,
     agreements: output.agreements.trim(),
     start: period.start,
-    duration: draftDuration(output.type, period.duration, notes),
+    duration,
     notes,
   };
 }

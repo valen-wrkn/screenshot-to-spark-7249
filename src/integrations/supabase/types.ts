@@ -264,6 +264,7 @@ export type Database = {
         Row: {
           acciones: NonNullable<Json>
           acuerdos: string
+          checkins: NonNullable<Json>
           cierre_fecha: string | null
           created_at: string
           decision_fecha: string
@@ -290,6 +291,7 @@ export type Database = {
         Insert: {
           acciones?: NonNullable<Json>
           acuerdos?: string
+          checkins?: NonNullable<Json>
           cierre_fecha?: string | null
           created_at?: string
           decision_fecha: string
@@ -315,6 +317,7 @@ export type Database = {
         Update: {
           acciones?: NonNullable<Json>
           acuerdos?: string
+          checkins?: NonNullable<Json>
           cierre_fecha?: string | null
           created_at?: string
           decision_fecha?: string

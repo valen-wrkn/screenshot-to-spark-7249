@@ -10,6 +10,7 @@ import {
   canProposeBet,
   canReadBet,
   canWithdrawProposal,
+  checkinsProblem,
   currentBetRatings,
   isDueDecision,
   isOverdue,
@@ -49,6 +50,7 @@ function fixture(): Bet {
     ],
     initial: { e2e: "BE", la: "BE", bfa: "ME" },
     steps: [{ fecha: "2026-11-16", accion: "Revisar entregas" }],
+    checkins: [],
     plan: "Plan",
     agreements: "Acuerdos",
     status: "seguimiento",
@@ -323,6 +325,20 @@ describe("leader proposes, People confirms", () => {
     expect(canWithdrawProposal(person("8"), proposal)).toBe(false);
     expect(canDecideProposal(person("1"), fixture())).toBe(false);
   });
+  it("follows a Bet on its own check-in dates when it has them", () => {
+    const own = ["2027-02-15", "2026-12-15", "2027-01-15"];
+    expect(betSchedule("2026-12-15", 90, own)).toEqual([
+      { day: 0, date: "2026-12-15", kind: "checkin" },
+      { day: 31, date: "2027-01-15", kind: "checkin" },
+      { day: 62, date: "2027-02-15", kind: "checkin" },
+      { day: 90, date: "2027-03-15", kind: "decision" },
+    ]);
+    expect(checkinsProblem(own, "2026-12-15", 90)).toBe("");
+    expect(checkinsProblem(["2027-03-15"], "2026-12-15", 90)).not.toBe("");
+    expect(checkinsProblem(["2026-12-14"], "2026-12-15", 90)).not.toBe("");
+    expect(checkinsProblem(["2027-01-15", "2027-01-15"], "2026-12-15", 90)).not.toBe("");
+    expect(checkinsProblem([""], "2026-12-15", 90)).not.toBe("");
+  });
   it("requires the reason for a proposal and for discarding it", () => {
     const proposal = {
       kind: "propose",
@@ -334,6 +350,7 @@ describe("leader proposes, People confirms", () => {
       duration: 90,
       goals: [],
       steps: [{ fecha: "2026-11-16", accion: "Revisar entregas" }],
+      checkins: [],
       plan: "Plan",
       agreements: "",
     };

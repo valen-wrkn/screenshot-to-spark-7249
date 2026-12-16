@@ -1999,3 +1999,4 @@
   .report-funnel li { grid-template-columns: minmax(0, 1fr) auto; }
   .report-funnel .progress-track { grid-column: 1 / -1; grid-row: 2; }
 }
+.bet-checkin-input { display: grid; grid-template-columns: 160px auto; gap: 12px; justify-content: start; align-items: center; }

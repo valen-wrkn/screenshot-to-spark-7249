@@ -22,6 +22,8 @@ export const betHardGoals = z
 export const betSteps = z
   .array(z.object({ fecha: z.iso.date(), accion: z.string().trim().min(1).max(3000) }))
   .max(40);
+// Check-in dates a Bet brings from its document; empty means the automatic schedule.
+export const betCheckins = z.array(z.iso.date()).max(24);
 export const betRatings = z.partialRecord(key, rating);
 export const betProgress = z.partialRecord(
   key,
@@ -39,6 +41,7 @@ const planFields = {
   peopleId: z.string().min(1),
   goals: betGoals,
   steps: betSteps.min(1),
+  checkins: betCheckins,
   plan: z.string().max(10_000),
   agreements: z.string().max(10_000),
 };
@@ -66,6 +69,7 @@ export const betAction = z.discriminatedUnion("kind", [
       duration: z.number().int().min(1).max(730),
       goals: betGoals,
       steps: betSteps.min(1),
+      checkins: betCheckins,
       plan: z.string().max(10_000),
       agreements: z.string().max(10_000),
     })
@@ -237,6 +241,7 @@ export interface Bet {
   initial: Ratings;
   plan: string;
   steps: Array<BetStep>;
+  checkins: Array<string>;
   agreements: string;
   status: BetStatus;
   rationale: string;
@@ -297,10 +302,42 @@ export function addDays(date: string, days: number): string {
 export function elapsedDays(start: string, today: string): number {
   return Math.max(0, Math.floor((Date.parse(today) - Date.parse(start)) / 86_400_000));
 }
+// Mirrors the database rule: check-in dates go from the start up to the day before the decision.
+export function checkinsProblem(
+  checkins: ReadonlyArray<string>,
+  start: string,
+  duration: number,
+): string {
+  if (checkins.some((date) => !z.iso.date().safeParse(date).success)) {
+    return "Completá la fecha de cada check-in o quitá los que no uses.";
+  }
+  if (new Set(checkins).size !== checkins.length) {
+    return "Hay fechas de check-in repetidas.";
+  }
+  if (checkins.some((date) => date < start || date >= addDays(start, duration))) {
+    return "Los check-ins tienen que caer entre el inicio y la fecha de decisión.";
+  }
+  return "";
+}
+// With its own dates a Bet is followed on those days; without them, on the automatic schedule.
 export function betSchedule(
   start: string,
   duration = 90,
+  checkins: ReadonlyArray<string> = [],
 ): Array<{ day: number; date: string; kind: BetEvent["kind"] }> {
+  if (checkins.length > 0) {
+    return [
+      ...checkins.toSorted().map(
+        (date) =>
+          ({ day: elapsedDays(start, date), date, kind: "checkin" }) satisfies {
+            day: number;
+            date: string;
+            kind: BetEvent["kind"];
+          },
+      ),
+      { day: duration, date: addDays(start, duration), kind: "decision" },
+    ];
+  }
   const days = [14, 28, 42, 45, 56, 70, 84];
   for (let day = 112; day < duration; day += 28) {
     days.push(day);

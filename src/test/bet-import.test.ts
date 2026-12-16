@@ -7,7 +7,7 @@ import {
 } from "@/features/skills/bet-import";
 import type { BetDocumentOutput } from "@/features/skills/bet-import";
 import { docxText } from "@/features/skills/docx-text";
-import { planProblem } from "@/features/skills/bets-model";
+import { betSchedule, checkinsProblem, planProblem } from "@/features/skills/bets-model";
 
 const scope = {
   personName: "Prueba Finance",
@@ -30,6 +30,7 @@ const output: BetDocumentOutput = {
   ],
   steps: [{ accion: "Revisión semanal con su líder.", fecha: "2026-11-16", dia: -1 }],
   agreements: "",
+  checkins: [],
   start: "2026-11-02",
   end: "",
   duration: 90,
@@ -122,6 +123,38 @@ describe("Bet document import", () => {
     expect(draft.duration).toBe(90);
     expect(draft.notes.some((note) => note.includes("2027-03-15"))).toBe(true);
     expect(draft.notes.some((note) => note.includes("anteriores a la fecha de inicio"))).toBe(true);
+  });
+  it("uses the check-in dates the document already has instead of the automatic schedule", () => {
+    const draft = draftFromDocument(
+      {
+        ...output,
+        type: "contratacion",
+        start: "",
+        end: "2027-03-15",
+        duration: 0,
+        checkins: ["2027-02-15", "2026-12-15", "2027-01-15", "2027-01-15", "15 de marzo"],
+      },
+      scope,
+    );
+    expect(draft.checkins).toEqual(["2026-12-15", "2027-01-15", "2027-02-15"]);
+    expect(checkinsProblem(draft.checkins, draft.start, draft.duration)).toBe("");
+    expect(
+      betSchedule(draft.start, draft.duration, draft.checkins).map((item) => item.date),
+    ).toEqual(["2026-12-15", "2027-01-15", "2027-02-15", "2027-03-15"]);
+  });
+  it("falls back to the automatic schedule when the document has no check-in dates", () => {
+    const draft = draftFromDocument(output, scope);
+    expect(draft.checkins).toEqual([]);
+    expect(draft.notes.some((note) => note.includes("cada dos semanas"))).toBe(true);
+    expect(betSchedule(draft.start, draft.duration, draft.checkins)).toHaveLength(8);
+  });
+  it("leaves out document check-ins that fall outside the Bet and says so", () => {
+    const draft = draftFromDocument(
+      { ...output, checkins: ["2026-10-15", "2026-12-15", "2027-01-31"] },
+      scope,
+    );
+    expect(draft.checkins).toEqual(["2026-12-15"]);
+    expect(draft.notes.some((note) => note.includes("fuera del período"))).toBe(true);
   });
   it("takes the duration from the start and closing dates of the document", () => {
     const draft = draftFromDocument(

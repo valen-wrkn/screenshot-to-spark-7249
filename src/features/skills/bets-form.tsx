@@ -32,6 +32,7 @@ import {
   canDecideProposal,
   canProposeBet,
   canWithdrawProposal,
+  checkinsProblem,
   hasOpenBet,
   planProblem,
   planText,
@@ -116,6 +117,7 @@ function BetPlanForm({
   const [hardGoals, setHardGoals] = useState<Array<BetHardGoal>>(bet?.hardGoals ?? []);
   const [duration, setDuration] = useState(bet?.duration ?? 90);
   const [steps, setSteps] = useState<Array<BetStep>>(bet?.steps ?? []);
+  const [checkins, setCheckins] = useState<Array<string>>(bet?.checkins ?? []);
   const [agreements, setAgreements] = useState(bet?.agreements ?? "");
   const [error, setError] = useState("");
   async function submit(): Promise<void> {
@@ -127,7 +129,10 @@ function BetPlanForm({
       setError("Elegí al líder responsable y a la persona de People.");
       return;
     }
-    const problem = betDurationProblem(type, duration) || planProblem(goals, hardGoals, steps);
+    const problem =
+      betDurationProblem(type, duration) ||
+      planProblem(goals, hardGoals, steps) ||
+      checkinsProblem(checkins, start, duration);
     if (problem !== "") {
       setError(problem);
       return;
@@ -139,6 +144,7 @@ function BetPlanForm({
       duration,
       goals,
       steps,
+      checkins: checkins.toSorted(),
       plan: planText(steps),
       agreements,
     };
@@ -172,6 +178,7 @@ function BetPlanForm({
             setHardGoals(draft.hardGoals);
             setGoals(draft.goals);
             setSteps(draft.steps);
+            setCheckins(draft.checkins);
             setAgreements(draft.agreements);
             setStart(draft.start);
             setDuration(draft.duration);
@@ -335,8 +342,8 @@ function BetPlanForm({
       <fieldset>
         <legend>Plan de acción con fechas</legend>
         <p>
-          Un paso por cada check o acción, con su fecha. Ese día el líder y People reciben el
-          recordatorio por Slack, además de los check-ins quincenales y la decisión.
+          Un paso por cada hito o acción, con su fecha. Ese día el líder y People reciben el
+          recordatorio por Slack, además de los check-ins y la decisión.
         </p>
         {steps.map((step, index) => (
           <div className="bet-step-input" key={index}>
@@ -390,6 +397,53 @@ function BetPlanForm({
             }}
           >
             Agregar paso con fecha
+          </Button>
+        )}
+      </fieldset>
+      <fieldset>
+        <legend>Fechas de check-in</legend>
+        <p>
+          {checkins.length === 0
+            ? "Sin fechas propias, la plataforma agenda los check-ins cada dos semanas. Si el Bet ya tiene sus fechas, cargalas acá y se usan esas."
+            : "El seguimiento se hace en estas fechas, en lugar de los check-ins automáticos cada dos semanas."}
+        </p>
+        {checkins.map((date, index) => (
+          <div className="bet-checkin-input" key={index}>
+            <Input
+              aria-label={`Fecha del check-in ${index + 1}`}
+              type="date"
+              required
+              min={start}
+              value={date}
+              onChange={(event) => {
+                setCheckins(
+                  checkins.map((item, position) => (position === index ? event.target.value : item)),
+                );
+              }}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setCheckins(checkins.filter((_, position) => position !== index));
+              }}
+            >
+              Quitar
+            </Button>
+          </div>
+        ))}
+        {checkins.length < 24 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              setCheckins([...checkins, ""]);
+            }}
+          >
+            Agregar fecha de check-in
           </Button>
         )}
       </fieldset>
