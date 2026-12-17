@@ -39,6 +39,12 @@ export const readBetDocument = createServerFn({ method: "POST" })
     ) {
       throw new Error(denied);
     }
+    if (role.data === "superadmin") {
+      const admin = await client.rpc("people_admin");
+      if (admin.error !== null || !admin.data) {
+        throw new Error(denied);
+      }
+    }
     const { extractBetDocument } = await import("./bet-import.server");
     return extractBetDocument(data.document, {
       name: person.data.nombre,

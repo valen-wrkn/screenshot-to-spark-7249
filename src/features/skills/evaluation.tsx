@@ -26,6 +26,7 @@ import {
 import { useSkills } from "./context";
 import {
   canConverse,
+  canEditPerson,
   canReadLeader,
   canReadSelf,
   canSeePerson,
@@ -547,6 +548,51 @@ export function PersonPage({ id }: { id: string }): ReactElement {
   return <PersonDetail key={`${viewer.id}-${id}`} person={person} />;
 }
 
+function ReadOnlyPerson({
+  person,
+  conversation,
+}: {
+  person: Person;
+  conversation: boolean;
+}): ReactElement {
+  const { skills } = useSkills();
+  return (
+    <>
+      <div className="info-band">Tu acceso es de solo lectura. People gestiona los cambios.</div>
+      {conversation ? (
+        <section className="skill-evaluation">
+          <h2>Conversación 1:1</h2>
+          {person.conversation.saved ? (
+            <>
+              <p>{formatDate(person.conversation.date)}</p>
+              <p className="whitespace-pre-wrap">{person.conversation.notes}</p>
+              <h3>Acuerdos</h3>
+              <p className="whitespace-pre-wrap">
+                {person.conversation.agreements || "Sin acuerdos."}
+              </p>
+            </>
+          ) : (
+            <p>Todavía no se guardó la conversación.</p>
+          )}
+        </section>
+      ) : (
+        skillsFor(person, skills).map((skill) => {
+          const rating = person.leaderRatings[skill.key];
+          return (
+            <section className="skill-evaluation" key={skill.key}>
+              <h3>{skill.name}</h3>
+              <p>{rating === undefined ? "Sin calificar" : ratingNames[rating]}</p>
+              <p className="whitespace-pre-wrap">
+                {person.leaderEvidence[skill.key] ?? "Sin evidencia."}
+              </p>
+            </section>
+          );
+        })
+      )}
+    </>
+  );
+}
+
 function PersonDetail({ person }: { person: Person }): ReactElement {
   const { viewer, skills, savePerson, saving, talentEnabled } = useSkills();
   const [tab, setTab] = useState("leader");
@@ -628,7 +674,9 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
         ))}
       </div>
       <div role="tabpanel">
-        {tab === "leader" ? (
+        {!canEditPerson(viewer) ? (
+          <ReadOnlyPerson person={person} conversation={tab === "conversation"} />
+        ) : tab === "leader" ? (
           <LeaderEvaluation person={person} />
         ) : tab === "self" ? (
           <Comparison person={person} />

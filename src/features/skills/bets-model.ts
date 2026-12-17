@@ -329,7 +329,9 @@ export const outcomeReasonLabel: Readonly<Record<BetOutcome, string>> = {
   extender: "¿Por qué se extiende? (obligatorio)",
   cancelado: "¿Por qué se cancela? (obligatorio)",
 };
-export const closedOutcomeNames: Readonly<Record<"superado" | "no_superado" | "cancelado", string>> = {
+export const closedOutcomeNames: Readonly<
+  Record<"superado" | "no_superado" | "cancelado", string>
+> = {
   superado: "Cerrado con éxito",
   no_superado: "Cerrado sin éxito",
   cancelado: "Cancelado",

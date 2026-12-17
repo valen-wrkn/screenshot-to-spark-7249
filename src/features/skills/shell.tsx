@@ -87,7 +87,13 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
   const currentLabel = location.pathname.startsWith("/personas/")
     ? "Ficha de persona"
     : (mainNav.find((item) => item.to === location.pathname)?.label ??
-      (location.pathname === "/bandeja" ? "Bandeja de entrada" : location.pathname === "/reportes" ? "Reporting" : location.pathname === "/usuarios" ? "Usuarios" : "Recordatorios"));
+      (location.pathname === "/bandeja"
+        ? "Bandeja de entrada"
+        : location.pathname === "/reportes"
+          ? "Reporting"
+          : location.pathname === "/usuarios"
+            ? "Usuarios"
+            : "Recordatorios"));
   function changeViewer(id: string): void {
     setViewerId(id);
     notify("");
@@ -227,10 +233,10 @@ export function AppShell({ children }: { children: ReactNode }): ReactElement {
                 {viewer.admin
                   ? "Superadmin"
                   : viewer.role === "superadmin"
-                  ? "Vista completa"
-                  : viewer.role === "lider"
-                    ? "Líder"
-                    : "Colaborador"}
+                    ? "Vista completa"
+                    : viewer.role === "lider"
+                      ? "Líder"
+                      : "Colaborador"}
               </span>
             </div>
             <ChevronDown size={15} />

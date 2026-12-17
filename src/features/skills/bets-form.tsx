@@ -454,7 +454,9 @@ function BetPlanForm({
               value={date}
               onChange={(event) => {
                 setCheckins(
-                  checkins.map((item, position) => (position === index ? event.target.value : item)),
+                  checkins.map((item, position) =>
+                    position === index ? event.target.value : item,
+                  ),
                 );
               }}
             />

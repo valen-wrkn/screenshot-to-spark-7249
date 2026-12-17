@@ -201,12 +201,7 @@ export async function readSnapshot(
   if (effectiveError !== null || effective === null || !personMap.has(effective)) {
     throw new Error("No se encontró la persona de esta sesión.");
   }
-  const actor = personFromRow(
-    actorRow.data,
-    actorRole.data.role,
-    names,
-    actorRole.data.administra,
-  );
+  const actor = personFromRow(actorRow.data, actorRole.data.role, names, actorRole.data.administra);
   let choices: SkillsSnapshot["choices"] = [];
   if (actor.admin) {
     const [allPeople, allRoles] = await Promise.all([
@@ -399,6 +394,16 @@ export async function persistAction(
   personId: string,
   action: SaveAction,
 ): Promise<string> {
+  const role = await client.rpc("viewer_role");
+  if (role.error !== null) {
+    throw new Error("No se pudieron comprobar tus permisos.");
+  }
+  if (role.data === "superadmin") {
+    const admin = await client.rpc("people_admin");
+    if (admin.error !== null || !admin.data) {
+      throw new Error("Tu acceso es de solo lectura.");
+    }
+  }
   if (action.kind === "profile") {
     const { error } = await client.rpc("admin_update_person", {
       target: personId,

@@ -1,8 +1,14 @@
 # Roadmap · Pirámide de Skills
 
-**Actualizado:** 15 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
+**Actualizado:** 16 de diciembre de 2026. Basado en los pedidos y verificaciones registrados; no es una nueva prueba de la plataforma.
 
 **Cómo leerlo:** «Logrado» significa construido; las pruebas pendientes están separadas. El orden propuesto abajo es una recomendación, no una fecha comprometida.
+
+## Carga masiva y permisos exclusivos · 16 de diciembre
+
+- [ ] Carga masiva de documentos de Bets: asignar persona, revisar extracción, guardar borradores sin seguimiento ni Slack, evitar duplicados, retomar e iniciar con el líder.
+- [ ] Valentina es la única administradora: Reporting, Usuarios, configuración, Bandeja, ciclos, calibración, Top Talent y gestión de Bets. Tomás y Maico conservan lectura global, sin gestionar Bets.
+- [ ] Verificar reglas, permisos en la base y pantallas; mantener pendiente el recorrido con sesión real si no puede obtenerse.
 
 ## Reporting · 16 de diciembre
 

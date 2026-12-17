@@ -892,17 +892,19 @@ export function BetDetail({ id }: { id: string }): ReactElement {
                     </div>
                   )}
                 </div>
-                {bet.status === "seguimiento" && !event.cancelled && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSelected(event);
-                    }}
-                  >
-                    {event.recorded === null ? "Registrar" : "Editar"}
-                  </Button>
-                )}
+                {(viewer.admin || viewer.role === "lider") &&
+                  bet.status === "seguimiento" &&
+                  !event.cancelled && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelected(event);
+                      }}
+                    >
+                      {event.recorded === null ? "Registrar" : "Editar"}
+                    </Button>
+                  )}
               </li>
             ))}
         </ol>
