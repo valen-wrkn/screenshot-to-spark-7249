@@ -674,14 +674,16 @@ function PersonDetail({ person }: { person: Person }): ReactElement {
         ))}
       </div>
       <div role="tabpanel">
-        {!canEditPerson(viewer) ? (
-          <ReadOnlyPerson person={person} conversation={tab === "conversation"} />
-        ) : tab === "leader" ? (
-          <LeaderEvaluation person={person} />
-        ) : tab === "self" ? (
-          <Comparison person={person} />
+        {canEditPerson(viewer) ? (
+          tab === "leader" ? (
+            <LeaderEvaluation person={person} />
+          ) : tab === "self" ? (
+            <Comparison person={person} />
+          ) : (
+            <ConversationForm person={person} />
+          )
         ) : (
-          <ConversationForm person={person} />
+          <ReadOnlyPerson person={person} conversation={tab === "conversation"} />
         )}
       </div>
       {visibleTalent(viewer, person, talentEnabled) && reading !== "" && (

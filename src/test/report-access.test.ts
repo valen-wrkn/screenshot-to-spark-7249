@@ -9,9 +9,11 @@ describe("People reporting access", () => {
     const client = createClient<Database>("https://example.test", "publishable-test-key", {
       auth: { persistSession: false, autoRefreshToken: false },
       global: {
-        fetch: async (): Promise<Response> => {
+        fetch: (): Promise<Response> => {
           requests += 1;
-          return new Response("false", { headers: { "content-type": "application/json" } });
+          return Promise.resolve(
+            new Response("false", { headers: { "content-type": "application/json" } }),
+          );
         },
       },
     });

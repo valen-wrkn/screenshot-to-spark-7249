@@ -116,7 +116,7 @@ export function teamFor(viewer: Person, people: ReadonlyArray<Person>): Array<Pe
 
 // Global viewers keep access to the company, but only People and team leaders edit.
 export function canEditPerson(viewer: Pick<Person, "role" | "admin">): boolean {
-  return viewer.admin || viewer.role === "lider";
+  return (viewer.admin && viewer.role === "superadmin") || viewer.role === "lider";
 }
 
 export function canSeeTalent(viewer: Person, enabled: ReadonlyArray<string>): boolean {

@@ -210,16 +210,16 @@ function BetPlanForm({
       {(mode === "propose" || mode === "open") && (
         <BetDocumentImport
           person={person}
-          onDraft={(draft) => {
-            setType(draft.type);
-            setHardGoals(draft.hardGoals);
-            setGoals(draft.goals);
-            setSteps(draft.steps);
-            setCheckins(draft.checkins);
-            setAgreements(draft.agreements);
-            setStart(draft.start);
-            setDuration(draft.duration);
-            setRationale(draft.rationale);
+          onDraft={(imported) => {
+            setType(imported.type);
+            setHardGoals(imported.hardGoals);
+            setGoals(imported.goals);
+            setSteps(imported.steps);
+            setCheckins(imported.checkins);
+            setAgreements(imported.agreements);
+            setStart(imported.start);
+            setDuration(imported.duration);
+            setRationale(imported.rationale);
             setError("");
           }}
         />
@@ -564,6 +564,7 @@ function BetPlanForm({
                 if (saved && bet !== undefined) {
                   onSaved(bet.id);
                 }
+                return saved;
               });
             }}
           >

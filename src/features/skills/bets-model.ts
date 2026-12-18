@@ -547,11 +547,15 @@ export function canProposeBet(
   );
 }
 export function canDecideProposal(viewer: Person, bet: Bet): boolean {
-  return (bet.status === "propuesto" || bet.status === "borrador") && viewer.admin;
+  return (
+    (bet.status === "propuesto" || bet.status === "borrador") &&
+    viewer.role === "superadmin" &&
+    viewer.admin
+  );
 }
 export function canWithdrawProposal(viewer: Person, bet: Bet): boolean {
   if (bet.status === "borrador") {
-    return viewer.admin;
+    return viewer.role === "superadmin" && viewer.admin;
   }
   return bet.status === "propuesto" && (viewer.admin || bet.proposedBy === viewer.id);
 }

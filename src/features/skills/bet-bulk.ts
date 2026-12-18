@@ -27,8 +27,10 @@ export function matchBetPerson(
 ): string {
   const head = ` ${plain(`${filename.replace(/\.[a-z]+$/iu, "")} ${text.slice(0, 800)}`)} `;
   const full = people
-    .map((person) => ({ id: person.id, at: head.indexOf(` ${plain(person.name)} `) }))
-    .filter((match) => match.at >= 0)
+    .flatMap((person) => {
+      const at = head.indexOf(` ${plain(person.name)} `);
+      return at < 0 ? [] : [{ id: person.id, at }];
+    })
     .toSorted((a, b) => a.at - b.at);
   const first = full[0];
   if (first !== undefined) {

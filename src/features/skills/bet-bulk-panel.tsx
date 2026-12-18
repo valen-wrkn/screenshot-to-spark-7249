@@ -20,14 +20,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useSkills } from "./context";
-import { skillsFor } from "./model";
+import { skillsFor, formatDate } from "./model";
 import { betDocumentFileError, betDocumentInput, draftFromDocument } from "./bet-import";
 import type { BetDraft } from "./bet-import";
 import { readBetDocument } from "./bet-import.functions";
 import { docxText } from "./docx-text";
 import { bulkFileLimit, bulkRowProblem, matchBetPerson } from "./bet-bulk";
 import { betTypeNames, planText } from "./bets-model";
-import { formatDate } from "./model";
 
 interface ImportRow {
   id: string;
@@ -112,6 +111,34 @@ function BulkBetDocuments(): ReactElement {
       bets,
     );
   }
+  async function readFile(file: File): Promise<ImportRow> {
+    const invalid = betDocumentFileError(file.name, file.size);
+    let text = "";
+    let error = invalid ?? "";
+    if (invalid === null) {
+      try {
+        text = /\.docx$/iu.test(file.name)
+          ? docxText(new Uint8Array(await file.arrayBuffer()))
+          : await file.text();
+        const parsed = betDocumentInput.shape.document.safeParse(text);
+        if (!parsed.success) {
+          error = "El documento está vacío, es demasiado corto o demasiado largo.";
+          text = "";
+        }
+      } catch {
+        error = "No pudimos leer este archivo. Descargalo otra vez como Word o texto.";
+      }
+    }
+    return {
+      id: crypto.randomUUID(),
+      filename: file.name,
+      text,
+      personId: matchBetPerson(text, file.name, eligible),
+      draft: null,
+      savedId: null,
+      error,
+    };
+  }
   async function files(selected: Array<File>): Promise<void> {
     if (rows.length + selected.length > bulkFileLimit) {
       setMessage(
@@ -121,51 +148,18 @@ function BulkBetDocuments(): ReactElement {
     }
     setBusy(true);
     setMessage("");
-    const loaded: Array<ImportRow> = [];
-    for (const file of selected) {
-      const invalid = betDocumentFileError(file.name, file.size);
-      let text = "";
-      let error = invalid ?? "";
-      if (invalid === null) {
-        try {
-          text = /\.docx$/iu.test(file.name)
-            ? docxText(new Uint8Array(await file.arrayBuffer()))
-            : await file.text();
-          const parsed = betDocumentInput.shape.document.safeParse(text);
-          if (!parsed.success) {
-            error = "El documento está vacío, es demasiado corto o demasiado largo.";
-            text = "";
-          }
-        } catch {
-          error = "No pudimos leer este archivo. Descargalo otra vez como Word o texto.";
-        }
-      }
-      loaded.push({
-        id: crypto.randomUUID(),
-        filename: file.name,
-        text,
-        personId: matchBetPerson(text, file.name, eligible),
-        draft: null,
-        savedId: null,
-        error,
-      });
-    }
+    const loaded = await Promise.all(selected.map((file) => readFile(file)));
     setRows((current) => [...current, ...loaded]);
     setBusy(false);
   }
-  async function extract(): Promise<void> {
-    if (busy || !consent) {
+  // Sequential requests avoid sending every large document to the model at once.
+  async function extractRows(queue: ReadonlyArray<ImportRow>): Promise<void> {
+    const row = queue[0];
+    if (row === undefined) {
       return;
     }
-    setBusy(true);
-    setMessage("");
-    for (const row of pending.filter(
-      (item) => item.draft === null && item.text !== "" && problem(item) === "",
-    )) {
-      const person = eligible.find((item) => item.id === row.personId);
-      if (person === undefined) {
-        continue;
-      }
+    const person = eligible.find((item) => item.id === row.personId);
+    if (person !== undefined) {
       try {
         patch(row.id, { error: "Leyendo documento…" });
         const output = await read({
@@ -195,8 +189,52 @@ function BulkBetDocuments(): ReactElement {
         });
       }
     }
+    await extractRows(queue.slice(1));
+  }
+  async function extract(): Promise<void> {
+    if (busy || !consent) {
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    await extractRows(
+      pending.filter((item) => item.draft === null && item.text !== "" && problem(item) === ""),
+    );
     setBusy(false);
     setMessage("Lectura terminada. Revisá cada resultado; todavía no se guardó nada.");
+  }
+  async function saveRows(queue: ReadonlyArray<ImportRow>): Promise<number> {
+    const row = queue[0];
+    if (row === undefined) {
+      return 0;
+    }
+    const draft = row.draft;
+    if (draft === null) {
+      return saveRows(queue.slice(1));
+    }
+    const id = await saveBet({
+      kind: "draft",
+      personId: row.personId,
+      type: draft.type,
+      rationale: draft.rationale,
+      hardGoals: draft.hardGoals,
+      start: draft.start,
+      duration: draft.duration,
+      goals: draft.goals,
+      steps: draft.steps,
+      checkins: draft.checkins,
+      plan: planText(draft.steps),
+      agreements: draft.agreements,
+    });
+    if (id === null) {
+      patch(row.id, {
+        error: "No se guardó. Revisá el aviso de la plataforma y reintentá solo este documento.",
+      });
+    } else {
+      // Clear source text after saving; only the extracted draft is persisted.
+      patch(row.id, { savedId: id, text: "", error: "" });
+    }
+    return (id === null ? 0 : 1) + (await saveRows(queue.slice(1)));
   }
   async function save(): Promise<void> {
     if (busy || saving) {
@@ -204,36 +242,7 @@ function BulkBetDocuments(): ReactElement {
     }
     setBusy(true);
     setMessage("");
-    let saved = 0;
-    for (const row of ready) {
-      const draft = row.draft;
-      if (draft === null) {
-        continue;
-      }
-      const id = await saveBet({
-        kind: "draft",
-        personId: row.personId,
-        type: draft.type,
-        rationale: draft.rationale,
-        hardGoals: draft.hardGoals,
-        start: draft.start,
-        duration: draft.duration,
-        goals: draft.goals,
-        steps: draft.steps,
-        checkins: draft.checkins,
-        plan: planText(draft.steps),
-        agreements: draft.agreements,
-      });
-      if (id === null) {
-        patch(row.id, {
-          error: "No se guardó. Revisá el aviso de la plataforma y reintentá solo este documento.",
-        });
-      } else {
-        saved += 1;
-        // Clear source text after saving; only the extracted draft is persisted.
-        patch(row.id, { savedId: id, text: "", error: "" });
-      }
-    }
+    const saved = await saveRows(ready);
     setBusy(false);
     setMessage(
       `${saved} borradores guardados. No se inició ningún seguimiento ni se enviaron avisos o recordatorios. Los que no se guardaron quedan acá para reintentar.`,
@@ -356,13 +365,7 @@ function BulkBetDocuments(): ReactElement {
                 </div>
               </details>
             )}
-            {row.savedId !== null ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/bets/$id" params={{ id: row.savedId }}>
-                  Abrir borrador
-                </Link>
-              </Button>
-            ) : (
+            {row.savedId === null ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -373,6 +376,12 @@ function BulkBetDocuments(): ReactElement {
                 }}
               >
                 Quitar documento
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/bets/$id" params={{ id: row.savedId }}>
+                  Abrir borrador
+                </Link>
               </Button>
             )}
           </section>
